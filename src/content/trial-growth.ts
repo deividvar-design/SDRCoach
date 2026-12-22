@@ -69,7 +69,7 @@ export function managerIntroCopy(p: ManagerIntroInput): { subject: string; lines
     `Hi ${p.managerName.trim().split(/\s+/)[0] || "there"},`,
     `${p.repName} asked us to send you this. ${score}${p.stats.topFix ? ` The one thing the coach keeps flagging: ${p.stats.topFix}` : ""}`,
     `100 Dials is a cold-call practice line. Reps dial AI prospects built from your own target accounts, and every call comes back scored on six skills with the one thing to fix.`,
-    `The trial is free, for you: five calls per workspace, no card. Enough to see how good your SDRs are at cold calling, and where each of them can improve, before it costs you a real prospect.`,
+    `The trial is free, for you: ten calls per workspace, no card. Enough to see how good your SDRs are at cold calling, and where each of them can improve, before it costs you a real prospect.`,
     ...(p.note ? [`From ${first}: "${p.note.trim()}"`] : []),
   ];
   return { subject: `${first} has been practising cold calls. Here's how it went.`, lines };

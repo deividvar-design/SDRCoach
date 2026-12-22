@@ -81,7 +81,7 @@ export default async function ScorecardPage({ params }: PageProps<"/karen/score/
           <Button size="lg" variant="outline" asChild><Link href="/karen/leaderboard">This month's leaderboard</Link></Button>
           <ShareButton path={`/karen/score/${slug}`} survived={survived} score={Number(card.overall ?? 0)} />
         </div>
-        <p className="text-muted-foreground mt-6 text-sm">Karen is a boss fight inside 100 Dials, where new SDRs get their hard calls in before they get them on real prospects. Three minutes, a work email, no account.</p>
+        <p className="text-muted-foreground mt-6 text-sm">Karen is a boss fight inside 100 Dials, where new SDRs get their hard calls in before they get them on real prospects. Three minutes, no account.</p>
       </div>
     </Section>
   );

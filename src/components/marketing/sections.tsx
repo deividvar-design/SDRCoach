@@ -74,7 +74,7 @@ function Anchor({ to, children, ...rest }: { to: BandLink; children: React.React
  * free Karen call on content pages), keep or drop the outline button, and add a quieter text link under them.
  */
 export function CtaBand({
-  title = "Five free calls. Then decide.",
+  title = "Ten free calls. Then decide.",
   body = "Any email, no card. Your first prospect picks up in under two minutes.",
   primary = { href: "/signup", label: "Start free trial" },
   secondary = { href: "/pricing", label: "See pricing" },

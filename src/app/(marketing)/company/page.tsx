@@ -19,7 +19,7 @@ export default function CompanyPage() {
   const team = PLANS.find((p) => p.id === "team")!;
   const facts: [string, React.ReactNode][] = [
     ["Product", "An AI cold call simulator. Sales development reps dial realistic AI prospects built from their own target accounts, at three difficulty levels, and every call is scored on six skills with a transcript and a coach's review."],
-    ["Who it is for", "SDR teams of two to a few hundred reps and the managers and enablement leads who ramp them. Sold per seat, self-serve, with a free trial that needs a work email and no card."],
+    ["Who it is for", "SDR teams of two to a few hundred reps and the managers and enablement leads who ramp them. Sold per seat, self-serve, with a free trial that takes any email and no card."],
     ["Company", `${c.legalName}${c.address ? `, ${c.address}` : ""}. Founded in 2026.`],
     ["Hosting", <>Database, authentication and file storage in the European Union. Voice and scoring run through specialised providers under contract, with no training on customer data. Details on the <Link href="/trust" className="underline underline-offset-4">trust page</Link>.</>],
     ["Pricing", <>{starter.name} at ${starter.prices?.usd.month} per seat per month for {starter.callsPerSeat} calls, {team.name} at ${team.prices?.usd.month} for {team.callsPerSeat}, both also in euros, 20% off annual. Trial: {TRIAL.calls} calls over {TRIAL.days} days. Full detail on the <Link href="/pricing" className="underline underline-offset-4">pricing page</Link>.</>],

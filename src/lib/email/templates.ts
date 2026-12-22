@@ -256,11 +256,11 @@ export const templates = {
       `<p style="margin:0 0 6px;font-weight:600">What worked</p>${p.strengths.map((x) => `<p style="margin:0 0 6px">${esc(x)}</p>`).join("")}`,
       `<p style="margin:12px 0 6px;font-weight:600">What to fix first</p>${p.improvements.map((x) => `<p style="margin:0 0 6px">${esc(x)}</p>`).join("")}`,
       `<p style="margin:16px 0 0;color:#3d4855">${esc(p.coachSummary)}</p>`,
-      `<p style="margin:20px 0 0;font-weight:600">Your team's reps face these same objections.</p><p style="margin:4px 0 0">Build their prospects from your own calls. 5 free calls, no card.</p>`,
+      `<p style="margin:20px 0 0;font-weight:600">Your team's reps face these same objections.</p><p style="margin:4px 0 0">Build their prospects from your own calls. 10 free calls, no card.</p>`,
       p.cameFrom ? `<p style="margin:12px 0 0;font-size:14px">You came from: ‘${esc(p.cameFrom.text)}’. <a href="${p.cameFrom.url}" style="color:#1b2632">Read how to handle it →</a></p>` : "",
       p.shareUrl ? `<p style="margin:16px 0 0;font-size:14px">Your scorecard has a public page: <a href="${p.shareUrl}" style="color:#1b2632">${esc(p.shareUrl)}</a>. Post it, or put yourself on the leaderboard from the results page.</p>` : "",
       `<p style="margin:16px 0 0;font-size:13px;color:#6b7480">Karen is one of the prospects in ${esc(SITE.name)}. Reps dial prospects built from their own targets, at three levels, and every call is scored like this one. Ten calls are free.</p>`,
-      p.personalEmail ? `<p style="margin:12px 0 0;font-size:13px;color:#3d4855">Any address starts the trial. A work address makes the workspace your company's, so your team can join it. Sign up with yours and the five free calls are waiting.</p>` : "",
+      p.personalEmail ? `<p style="margin:12px 0 0;font-size:13px;color:#3d4855">Any address starts the trial. A work address makes the workspace your company's, so your team can join it. Sign up with yours and the ten free calls are waiting.</p>` : "",
       `<p style="margin:12px 0 0;font-size:12px;color:#6b7480">We'll send one follow-up in a couple of days. <a href="${p.unsubscribeUrl}" style="color:#6b7480">Don't</a>.</p>`,
     ].join("");
     const text = [
@@ -277,7 +277,7 @@ export const templates = {
       "",
       p.coachSummary,
       "",
-      "Your team's reps face these same objections. Build their prospects from your own calls. 5 free calls, no card.",
+      "Your team's reps face these same objections. Build their prospects from your own calls. 10 free calls, no card.",
       ...(p.cameFrom ? [`You came from: ‘${p.cameFrom.text}’. Read how to handle it: ${p.cameFrom.url}`] : []),
       "",
       ...(p.shareUrl ? [`Your public scorecard: ${p.shareUrl}`, ""] : []),

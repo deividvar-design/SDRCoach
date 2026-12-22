@@ -16,7 +16,7 @@ import { foundingOffer } from "@/lib/billing/founding";
 import { FOUNDING, PLANS } from "@/lib/billing/plans";
 
 export const metadata = pageMetadata({
-  title: "Pricing: per-seat plans, five free calls first",
+  title: "Pricing: per-seat plans, ten free calls first",
   description: `Pay per rep, in dollars or euros, with a 30-day money-back guarantee on your first payment. Free trial: ${TRIAL.calls} calls, no card.`,
   path: "/pricing",
   card: ["page", "pricing"],
@@ -86,7 +86,7 @@ export default async function PricingPage() {
           </dl>
         </section>
       </div>
-      <CtaBand title="Start with five free calls." body="Every plan begins as a trial. Upgrade from inside the app when the team is ready." secondary={{ href: "/karen", label: "Not ready? Try one call against Karen" }} link={{ href: bookingUrl("pricing_extended_trial"), label: "Talk to us about an extended trial", ctaId: "pricing_extended_trial" }} />
+      <CtaBand title="Start with ten free calls." body="Every plan begins as a trial. Upgrade from inside the app when the team is ready." secondary={{ href: "/karen", label: "Not ready? Try one call against Karen" }} link={{ href: bookingUrl("pricing_extended_trial"), label: "Talk to us about an extended trial", ctaId: "pricing_extended_trial" }} />
     </>
   );
 }
