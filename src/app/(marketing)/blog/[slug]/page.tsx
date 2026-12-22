@@ -4,6 +4,7 @@ import { pageMetadata } from "@/lib/seo";
 import { ogPath } from "@/lib/og-cards";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ProseTable } from "@/components/marketing/prose-table";
 import { compileMDX } from "next-mdx-remote/rsc";
 import remarkGfm from "remark-gfm";
 import { getAllPosts, getPost, relatedPosts } from "@/lib/blog";
@@ -32,6 +33,7 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
 }
 
 const components = {
+  table: ProseTable,
   Practise: ({ children }: { children: React.ReactNode }) => (
     <aside className="bg-card not-prose my-8 rounded-2xl border p-6">
       <div className="text-muted-foreground text-xs">Practise this</div>

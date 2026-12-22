@@ -35,7 +35,7 @@ export function MarketingHeader() {
           <Button variant="ghost" className="text-white/85 hover:bg-white/10 hover:text-white" asChild><Link href="/login">Sign in</Link></Button>
           <Button variant="signal" asChild><Link href="/signup">Start free trial</Link></Button>
         </div>
-        <button type="button" className="lg:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <button type="button" className="-m-3 p-3 lg:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
       </div>

@@ -14,7 +14,7 @@ import { SAMPLE_REPORT as r } from "@/content/sample-report";
 
 export const metadata = pageMetadata({
   title: "What a scored call looks like",
-  description: "One cold call against Karen, scored the way every call inside 100 Dials is: six skills out of ten with the rationale quoting the rep, the objections tagged, and the coach's notes on what to fix first.",
+  description: "A sample report from 100 Dials: one cold call against Karen, six skills scored with quotes, every objection tagged, and the one thing to fix first.",
   path: "/sample-report",
   card: ["page", "sample-report"],
 });
@@ -136,10 +136,10 @@ export default function SampleReportPage() {
       </Section>
 
       <Section>
-        <div className="stage text-paper rounded-3xl px-8 py-14 text-center md:px-16">
+        <div className="stage text-paper rounded-3xl px-5 py-14 sm:px-8 text-center md:px-16">
           <h2 className="font-display text-5xl text-balance md:text-6xl">Your call, scored like this.</h2>
           <p className="mx-auto mt-4 max-w-md text-balance opacity-80">Three minutes against Karen, no account, no card. The six skills, the objections and the coach's notes land a minute after she hangs up.</p>
-          <Button size="lg" variant="signal" className="mt-8" asChild><CtaLink ctaId="sample_report_karen" href="/karen?from=/sample-report">Get your own report: call Karen</CtaLink></Button>
+          <Button size="lg" variant="signal" className="mt-8 h-auto min-h-11 max-w-full py-2.5 whitespace-normal" asChild><CtaLink ctaId="sample_report_karen" href="/karen?from=/sample-report">Get your own report: call Karen</CtaLink></Button>
         </div>
       </Section>
     </>

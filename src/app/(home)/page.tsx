@@ -167,7 +167,7 @@ export default async function HomePage() {
               </div>
               <ul className="mt-6 space-y-1 text-sm">
                 {[["Practice", ""], ["Prospects", "6"], ["Calls", ""], ["Team", ""], ["Objections", "15"]].map(([l, n]) => (
-                  <li key={l} className={cn("flex justify-between rounded-md px-2 py-1.5", l === "Calls" && "bg-[var(--hp-cream)] font-medium")}>{l}<span className="text-black/45">{n}</span></li>
+                  <li key={l} className={cn("flex justify-between rounded-md px-2 py-1.5", l === "Calls" && "bg-[var(--hp-cream)] font-medium")}>{l}<span className="text-black/60">{n}</span></li>
                 ))}
               </ul>
             </aside>
@@ -181,18 +181,18 @@ export default async function HomePage() {
               </div>
               <div className="mt-5 grid gap-4 lg:grid-cols-2">
                 <ol className="space-y-4 rounded-xl border border-black/8 bg-white/60 p-4 text-sm">
-                  <li><div className="font-semibold">Karen <span className="font-normal text-black/45">0:00</span></div><p>“This had better be important.”</p></li>
+                  <li><div className="font-semibold">Karen <span className="font-normal text-black/60">0:00</span></div><p>“This had better be important.”</p></li>
                   <li>
-                    <div className="font-semibold">Sam <span className="font-normal text-black/45">0:03</span></div>
+                    <div className="font-semibold">Sam <span className="font-normal text-black/60">0:03</span></div>
                     <p>“Karen, Sam from Northwind. I know I&apos;m an interruption. Twenty seconds on why I called, then you decide?”</p>
                     <p className="mt-2 rounded-md bg-[#fbe9d6] px-3 py-1.5 text-[13px] text-[#7a3a14]">Coach: good permission ask. You named the interruption.</p>
                   </li>
-                  <li><div className="font-semibold">Karen <span className="font-normal text-black/45">0:09</span></div><p>“Who gave you this number?”</p></li>
+                  <li><div className="font-semibold">Karen <span className="font-normal text-black/60">0:09</span></div><p>“Who gave you this number?”</p></li>
                 </ol>
                 <div className="rounded-xl border border-black/8 bg-white/60 p-4">
                   <div className="flex items-baseline justify-between">
                     <span className="text-sm font-semibold">Scorecard</span>
-                    <span><span className="text-3xl font-semibold tabular-nums">6.6</span><span className="text-sm text-black/45"> /10</span></span>
+                    <span><span className="text-3xl font-semibold tabular-nums">6.6</span><span className="text-sm text-black/60"> /10</span></span>
                   </div>
                   <dl className="mt-3 space-y-2">
                     {RUBRIC_KEYS.map((k) => (

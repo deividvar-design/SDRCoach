@@ -9,7 +9,7 @@ import { ApplyForm } from "./apply-form";
 
 export const metadata = pageMetadata({
   title: "Founding partners: a 30-day pilot for SDR teams",
-  description: `Ten SDR teams get a ${PARTNER.pilotDays}-day pilot of 100 Dials, set up from their own website, with ${PARTNER.callsPerRep} scored practice calls per rep. In return: they start within a week, use it, and let us publish the results they approve.`,
+  description: `Ten SDR teams get a ${PARTNER.pilotDays}-day pilot of 100 Dials with ${PARTNER.callsPerRep} scored practice calls per rep. In return, they let us publish the results they approve.`,
   path: "/founding-partners",
   card: ["page", "founding-partners"],
 });

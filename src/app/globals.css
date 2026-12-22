@@ -32,7 +32,7 @@
   --signal-foreground: #1b2632;
   /* Small orange-family text on the off-white: the rust, 6.4:1. */
   --signal-ink: #8f3f2b;
-  --success: oklch(0.55 0.13 150);
+  --success: oklch(0.51 0.13 150);
   /* Dark amber, the score pills' mid tone: 7:1 on the off-white, where the bright amber is 1.8:1. */
   --warning: #7a4a12;
   --sidebar: #f4efe6;
@@ -291,6 +291,19 @@
 .prose table { width: 100%; font-size: 0.925rem; border-collapse: collapse; }
 .prose th, .prose td { border-bottom: 1px solid var(--border); padding: 0.55em 0.4em; text-align: left; vertical-align: top; }
 .prose th { font-weight: 500; }
+/* A shadow on whichever side still has columns to scroll to. The page-coloured covers move with the table and hide it at the ends. */
+.prose [role="region"] {
+  background:
+    linear-gradient(to right, var(--background) 40%, transparent) left / 2.5rem 100% local,
+    linear-gradient(to left, var(--background) 40%, transparent) right / 2.5rem 100% local,
+    linear-gradient(to right, color-mix(in oklch, var(--foreground) 26%, transparent), transparent) left / 0.9rem 100% scroll,
+    linear-gradient(to left, color-mix(in oklch, var(--foreground) 26%, transparent), transparent) right / 0.9rem 100% scroll;
+  background-repeat: no-repeat;
+}
+/* Narrow screens scroll a wide table; columns stay readable rather than one word wide. */
+@media (max-width: 40rem) {
+  .prose [role="region"] :is(th, td) { min-width: 7rem; }
+}
 .prose hr { border: 0; border-top: 1px solid var(--border); margin: 2.5em 0; }
 .prose img { border-radius: var(--radius); border: 1px solid var(--border); }
 .prose strong { font-weight: 600; }

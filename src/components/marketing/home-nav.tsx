@@ -32,7 +32,7 @@ export function HomeNav() {
         </nav>
         <div className="flex items-center gap-4 text-sm">
           <Link href="/login" className="hidden text-white/80 underline-offset-4 hover:text-white hover:underline md:inline">Sign in</Link>
-          <button type="button" className="md:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          <button type="button" className="-m-3 p-3 md:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
         </div>

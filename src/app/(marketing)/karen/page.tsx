@@ -22,7 +22,7 @@ import { PrefetchCall } from "./prefetch-call";
 
 export const metadata = pageMetadata({
   title: "Practice cold calls free: can you survive Karen?",
-  description: "Practice a cold call for free against Karen Whitlock, Head of Procurement, the rudest AI prospect we could build. Three minutes, no account, a scored report after.",
+  description: "Practice a cold call for free against Karen, Head of Procurement and the rudest AI prospect we could build. Three minutes, no account, a scored report after.",
   path: "/karen",
   card: ["page", "karen"],
 });
@@ -60,13 +60,16 @@ export default async function KarenPage({ searchParams }: PageProps<"/karen">) {
             <Button variant="signal" size="lg" className="shrink-0" asChild><CtaLink ctaId="karen_returning_trial" href="/onboarding">Call {FIRST_NAME}</CtaLink></Button>
           </div>
         )}
-        <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
+        <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-8">
+          {/* On a phone the call button comes straight after the challenge; the rest of the pitch follows it. */}
           <div>
             <h1 className="font-display text-6xl leading-[0.95] text-balance md:text-[6rem]">Can you survive Karen?</h1>
             <p className="text-muted-foreground mt-6 max-w-xl text-lg">No account. Three minutes. One try.{" "}
               {KAREN.name} runs procurement at {KAREN.company} and has done the job for 22 years. She doesn&apos;t take cold calls. She&apos;ll ask for your manager&apos;s name, and she&apos;s writing it down.
             </p>
-            <ul className="mt-8 space-y-3">
+          </div>
+          <div className="max-lg:order-last">
+            <ul className="space-y-3">
               {KAREN.objections.slice(0, 3).map((line) => (
                 <li key={line} className="flex gap-3">
                   <span className="bg-signal mt-2 size-1.5 shrink-0 rounded-full" />
@@ -81,7 +84,7 @@ export default async function KarenPage({ searchParams }: PageProps<"/karen">) {
               See <Link href="/karen/leaderboard" className="text-foreground underline underline-offset-4">who lasted longest this month</Link>, or read <Link href="/objections" className="text-foreground underline underline-offset-4">the objections she&apos;ll throw at you</Link> first.
             </p>
           </div>
-          <div className="space-y-4">
+          <div className="space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
             {notice && <p className="border-destructive/40 text-destructive rounded-xl border p-4 text-sm">{notice}</p>}
             {objectionPage && (
               <p className="text-muted-foreground text-sm">You came from &lsquo;{objectionPage.phrasings[0] ?? objectionPage.label}&rsquo;. Karen will throw pushbacks like that one at you.</p>
