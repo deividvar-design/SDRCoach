@@ -16,6 +16,8 @@ import { isAdminEmail } from "@/lib/auth";
 import { track } from "@vercel/analytics/server";
 import { DRAFT_MODEL, SITE_COOKIE, SiteError, draftWorkspace, fetchSiteText, normaliseSite, type WorkspaceDraft } from "@/lib/onboarding/draft";
 import { recordAnthropicUsage } from "@/lib/usage/record";
+import { FIRST_PROSPECT } from "@/lib/onboarding/first-call";
+import { personaliseWorkspace } from "@/lib/onboarding/personalise";
 import { attachReferral } from "@/lib/rewards/grant";
 import { REFERRAL_COOKIE } from "@/lib/rewards/referral";
 import { cookies } from "next/headers";
@@ -26,6 +28,8 @@ const REASON_IDS = SIGNUP_REASONS.map((r) => r.id);
 
 export interface OnboardingState {
   error?: string;
+  /** What they typed, so a refused form does not come back empty. */
+  values?: { name: string; website: string };
 }
 
 function slugify(name: string) {
@@ -36,25 +40,27 @@ function slugify(name: string) {
     .slice(0, 40);
 }
 
+/** Creates the workspace and puts its owner straight on the call screen with Dana. The website is read meanwhile. */
 export async function createOrganization(_prev: OnboardingState, formData: FormData): Promise<OnboardingState> {
+  const typed = (key: string) => (typeof formData.get(key) === "string" ? String(formData.get(key)) : "");
+  const values = { name: typed("name").slice(0, 120), website: typed("website").slice(0, 200) };
   const parsed = z
     .object({
-      name: z.string().min(2, "Give your company a name"),
+      name: z.string().trim().min(2, "Tell us your company's name").max(120, "That company name is too long"),
       website: z.string().max(200).optional(),
-      signup_reason: z.enum(REASON_IDS as [string, ...string[]], { message: "Tell us why you're here" }),
-      signup_goal: z.string().trim().max(500).optional(),
+      agree: z.literal("on", { message: "Tick the box about recording first" }),
       phone: z.string().trim().max(30).optional(),
       dial_code: z.string().trim().max(6).optional(),
     })
-    .safeParse({ name: formData.get("name"), website: formData.get("website") || undefined, signup_reason: formData.get("signup_reason") || undefined, signup_goal: formData.get("signup_goal") || undefined, phone: formData.get("phone") || undefined, dial_code: formData.get("dial_code") || undefined });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+    .safeParse({ name: formData.get("name"), website: formData.get("website") || undefined, agree: formData.get("agree"), phone: formData.get("phone") || undefined, dial_code: formData.get("dial_code") || undefined });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message, values };
   let phone: string | null = null;
   if (CALLBACK_ENABLED && parsed.data.phone) {
     phone = toE164(parsed.data.dial_code ?? "+1", parsed.data.phone);
-    if (!phone) return { error: "That phone number doesn't look right. Digits only, without the country code." };
+    if (!phone) return { error: "That phone number doesn't look right. Digits only, without the country code.", values };
   }
   const site = parsed.data.website ? normaliseSite(parsed.data.website) : null;
-  if (parsed.data.website && !site) return { error: "That website address doesn't look right. Try the form example.com." };
+  if (parsed.data.website && !site) return { error: "That website address doesn't look right. Try the form example.com.", values };
 
   const supabase = await createClient();
   const {
@@ -71,39 +77,43 @@ export async function createOrganization(_prev: OnboardingState, formData: FormD
     if (existing) redirect("/dashboard");
   }
   const check = admin ? ({ ok: true, domain: null } as const) : await validateTrialEmail(user.email);
-  if (!check.ok) return { error: check.message };
+  if (!check.ok) return { error: check.message, values };
 
   const base = slugify(parsed.data.name) || "team";
   const slug = `${base}-${Math.random().toString(36).slice(2, 6)}`;
   const db = process.env.SDRCOACH_DEMO === "1" ? supabase : createAdminClient();
   const { data: orgId, error } = await db.rpc("create_organization", { p_name: parsed.data.name, p_slug: slug, p_user_id: user.id, p_trial_domain: check.domain });
+  let firstTarget: string | null = null;
   if (!error && orgId) {
-    if (process.env.SDRCOACH_DEMO !== "1") {
-      await createAdminClient()
-        .from("profiles")
-        .update({ signup_reason: parsed.data.signup_reason, signup_goal: parsed.data.signup_goal || null, phone })
-        .eq("id", user.id)
-        .then(({ error: e }) => e && reportError(e, { where: "signup_intent", extra: { userId: user.id } }));
-    }
-    await db.from("targets").insert([
+    // The box they just ticked is the recording notice; the practice screens gate on this date.
+    await db
+      .from("profiles")
+      .update({ recording_ack_at: new Date().toISOString(), ...(phone ? { phone } : {}) })
+      .eq("id", user.id)
+      .then(({ error: e }) => e && reportError(new Error(e.message), { where: "onboarding_profile", extra: { userId: user.id } }));
+    const { data: made, error: targetError } = await db.from("targets").insert([
       ...PRACTICE_PERSONAS.map((p) => ({ ...p, pain_points: [...p.pain_points], objections: [...p.objections], org_id: orgId, created_by: user.id, kind: "practice" as const })),
       ...BOSS_PERSONAS.map((p) => ({ ...p, pain_points: [...p.pain_points], objections: [...p.objections], org_id: orgId, created_by: user.id, kind: "boss" as const })),
-    ]);
+    ]).select("id, name");
+    if (targetError) reportError(new Error(targetError.message), { where: "onboarding_targets", orgId });
+    firstTarget = made?.find((t) => t.name === FIRST_PROSPECT.name)?.id ?? null;
     if (process.env.SDRCOACH_DEMO !== "1") {
       await attachReferral(createAdminClient(), orgId, (await cookies()).get(REFERRAL_COOKIE)?.value).catch((err) => reportError(err, { where: "attach_referral", orgId }));
       await recordWorkspaceCountry(orgId);
       after(() => sendLifecycle(orgId, "welcome").catch((err) => reportError(err, { where: "welcome_email", orgId })));
+      if (site) after(() => personaliseWorkspace({ orgId, userId: user.id, orgName: parsed.data.name, site }));
     }
     await track("workspace_created", { with_site: Boolean(site) }).catch(() => {});
   }
   if (error) {
-    if (error.message.includes("trial_exists")) return { error: `A workspace for ${check.domain} already exists. Ask its owner to invite you.` };
-    return { error: error.message };
+    if (error.message.includes("trial_exists")) return { error: `A workspace for ${check.domain} already exists. Ask its owner to invite you.`, values };
+    return { error: error.message, values };
   }
 
-  // The website travels to step 2 in a short-lived cookie, never in the URL, so a crafted link cannot trigger a draft.
-  if (site) (await cookies()).set(SITE_COOKIE, site.href, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/onboarding", maxAge: 600 });
-  redirect("/onboarding/context");
+  // If the site could not be read in the background, the company details page offers it again. It travels in a
+  // short-lived cookie, never in the URL, so a crafted link cannot trigger a draft.
+  if (site) (await cookies()).set(SITE_COOKIE, site.href, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/onboarding", maxAge: 1800 });
+  redirect(firstTarget ? `/practice/call?target=${firstTarget}&difficulty=warm` : "/practice");
 }
 
 /** Drafts per workspace per day. Each one is a page fetch plus a Sonnet call. */
@@ -170,6 +180,8 @@ export async function saveCompanyContext(_prev: OnboardingState, formData: FormD
       company_description: z.string().min(20, "A sentence or two about what you do").max(2000, "Keep it under 2,000 characters"),
       product_description: z.string().min(20, "A sentence or two about what reps sell").max(2000, "Keep it under 2,000 characters"),
       ideal_customer_profile: z.string().min(10, "Who do you call?").max(2000, "Keep it under 2,000 characters"),
+      signup_reason: z.enum(REASON_IDS as [string, ...string[]]).or(z.literal("")).optional(),
+      signup_goal: z.string().trim().max(500).optional(),
     })
     .safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
@@ -182,8 +194,17 @@ export async function saveCompanyContext(_prev: OnboardingState, formData: FormD
   const { data: membership } = await supabase.from("memberships").select("org_id").eq("user_id", user.id).limit(1).maybeSingle();
   if (!membership) redirect("/onboarding");
 
-  const { error } = await supabase.from("organizations").update(parsed.data).eq("id", membership.org_id);
+  const { signup_reason, signup_goal, ...context } = parsed.data;
+  const { error } = await supabase.from("organizations").update(context).eq("id", membership.org_id);
   if (error) return { error: error.message };
+
+  if (process.env.SDRCOACH_DEMO !== "1" && (signup_reason || signup_goal)) {
+    await createAdminClient()
+      .from("profiles")
+      .update({ ...(signup_reason ? { signup_reason } : {}), ...(signup_goal ? { signup_goal } : {}) })
+      .eq("id", user.id)
+      .then(({ error: e }) => e && reportError(new Error(e.message), { where: "signup_intent", extra: { userId: user.id } }));
+  }
 
   // A buyer drafted from the website becomes the first target, and the owner lands on the call screen with it selected.
   const raw = formData.get("starter_target");

@@ -1,3 +1,4 @@
+import { FIRST_NAME } from "@/lib/onboarding/first-call";
 import { SITE, absoluteUrl } from "@/lib/site";
 import { bookingUrl } from "@/content/booking";
 import { TRIAL } from "@/lib/billing/plans";
@@ -56,7 +57,7 @@ export const templates = {
       `Hi ${p.firstName},`,
       `Your workspace for ${p.orgName} is ready, and Karen is waiting. Head of Procurement, twenty-two years in, does not take cold calls.`,
       "Two minutes on the phone with her tells you more about a rep than a week of shadowing. Nobody books her. Staying composed is the win, and the coach scores exactly that.",
-      `You have ${TRIAL.calls} free calls over ${TRIAL.days} days. Spend the first one on her.`,
+      `You have ${TRIAL.calls} free calls over ${TRIAL.days} days. ${FIRST_NAME} is the friendly warm-up. Karen is the test.`,
     ];
     return { subject: "Karen is waiting", html: layout("Dial Karen.", lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join(""), cta), text: textOf(lines, cta) };
   },

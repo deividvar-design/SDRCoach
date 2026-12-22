@@ -9,7 +9,15 @@ import { captureServer } from "@/lib/analytics/server";
 import { currentDemo } from "@/lib/demo/session";
 import { readAdClick } from "@/lib/ads/click";
 import { reportError } from "@/lib/sentry";
+import { classifyEmailDomain } from "@/lib/email/business";
+import { guessCompany } from "@/lib/onboarding/company-guess";
+import { FIRST_NAME, FIRST_PROSPECT } from "@/lib/onboarding/first-call";
 import { OnboardingForm } from "./onboarding-form";
+
+export const metadata = { title: "Your first call" };
+// The website is read and drafted after the response, inside this route's budget.
+export const maxDuration = 60;
+export const dynamic = "force-dynamic";
 
 export default async function OnboardingPage() {
   const supabase = await createClient();
@@ -41,12 +49,15 @@ export default async function OnboardingPage() {
     }
   }
 
+  const address = classifyEmailDomain(user.email ?? "");
+  const guess = guessCompany(address.ok ? address.domain : null);
+
   return (
     <main className="flex min-h-dvh items-center justify-center p-6">
       <AdsConversion kind="signup" id={user.id} email={user.email} value={15} currency="EUR" />
       <div className="w-full max-w-md space-y-8">
         <Logo />
-        <OnboardingForm />
+        <OnboardingForm company={guess.name} website={guess.website} prospect={{ first: FIRST_NAME, name: FIRST_PROSPECT.name, title: FIRST_PROSPECT.title, company: FIRST_PROSPECT.company }} />
       </div>
     </main>
   );

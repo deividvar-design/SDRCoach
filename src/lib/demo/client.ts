@@ -8,13 +8,22 @@ import { DEMO_CALLS, DEMO_USER, INVITES, KNOWLEDGE, MEMBERSHIPS, ORG, PARTNER_AP
 
 type Row = Record<string, unknown>;
 
-const TABLES: Record<string, Row[]> = {
-  organizations: [ORG as unknown as Row],
-  profiles: PROFILES as unknown as Row[],
-  memberships: MEMBERSHIPS as unknown as Row[],
+/**
+ * DEMO_NEW=1 previews someone who has just signed up: an account, no workspace, no calls, nothing described.
+ * DEMO_NEW=called previews an owner whose only call is a scored one.
+ */
+const NEW = process.env.DEMO_NEW === "1";
+const CALLED = process.env.DEMO_NEW === "called";
+const shared = globalThis as unknown as { __demoTables?: Record<string, Row[]> };
+
+// On globalThis: each route bundles its own copy of this module, and the sign-up path spans several.
+const TABLES: Record<string, Row[]> = (shared.__demoTables ??= {
+  organizations: [{ ...ORG, ...(NEW ? { company_description: null, product_description: null, ideal_customer_profile: null } : {}) } as unknown as Row],
+  profiles: (NEW ? PROFILES.map((p) => ({ ...p, recording_ack_at: null })) : PROFILES) as unknown as Row[],
+  memberships: (NEW ? [] : MEMBERSHIPS) as unknown as Row[],
   invites: INVITES as unknown as Row[],
-  targets: TARGETS as unknown as Row[],
-  call_sessions: SESSIONS as unknown as Row[],
+  targets: (NEW ? [] : CALLED ? TARGETS.map((t) => ({ ...t, kind: t.kind === "real" ? "practice" : t.kind })) : TARGETS) as unknown as Row[],
+  call_sessions: (NEW ? [] : CALLED ? [{ ...SESSIONS.find((s) => s.status === "scored" && !s.boss)!, user_id: DEMO_USER.id }] : SESSIONS) as unknown as Row[],
   call_transcripts: TRANSCRIPTS as unknown as Row[],
   call_scores: SCORES as unknown as Row[],
   knowledge_sources: KNOWLEDGE as unknown as Row[],
@@ -25,7 +34,7 @@ const TABLES: Record<string, Row[]> = {
   billing_events: [],
   feedback: [],
   demo_calls: DEMO_CALLS as unknown as Row[],
-};
+});
 
 interface Relation {
   table: string;
@@ -165,7 +174,7 @@ class Query implements PromiseLike<{ data: unknown; error: null; count: number |
     let affected: Row[] = [];
 
     if (this.mode === "insert" || this.mode === "upsert") {
-      const items = (Array.isArray(this.payload) ? this.payload : [this.payload!]).map((p) => ({ [key]: `demo-${Math.random().toString(36).slice(2, 8)}`, created_at: new Date().toISOString(), ...p }));
+      const items = (Array.isArray(this.payload) ? this.payload : [this.payload!]).map((p) => (({ [key]: `demo-${Math.random().toString(36).slice(2, 8)}`, created_at: new Date().toISOString(), ...(this.table === "targets" ? { is_archived: false } : {}), ...p }) as Row));
       for (const item of items) {
         const idx = rows.findIndex((r) => r[key] === item[key]);
         if (idx >= 0 && this.mode === "upsert") rows[idx] = { ...rows[idx], ...item };
@@ -207,7 +216,10 @@ class Query implements PromiseLike<{ data: unknown; error: null; count: number |
 export function createDemoClient() {
   return {
     from: (table: string) => new Query(table),
-    rpc: async () => ({ data: ORG.id, error: null }),
+    rpc: async (fn?: string) => {
+      if (NEW && fn === "create_organization") TABLES.memberships!.push(...(MEMBERSHIPS.filter((m) => m.user_id === DEMO_USER.id) as unknown as Row[]));
+      return { data: ORG.id, error: null };
+    },
     auth: {
       getUser: async () => ({ data: { user: DEMO_USER }, error: null }),
       getClaims: async () => ({ data: { claims: { sub: DEMO_USER.id, email: DEMO_USER.email } }, error: null }),

@@ -1,3 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { CtaLink } from "@/components/analytics/cta-link";
+import { FIRST_NAME } from "@/lib/onboarding/first-call";
+import { hasAccountOnly } from "@/lib/onboarding/account-only";
 import Link from "next/link";
 import { Glow } from "@/components/marketing/glow";
 import { pageMetadata } from "@/lib/seo";
@@ -37,6 +41,8 @@ export default async function KarenPage({ searchParams }: PageProps<"/karen">) {
   const source = { source_path: cleanSourcePath(from), objection: cleanObjection(objection) };
   const objectionPage = source.objection ? getObjectionPage(source.objection) : null;
   if (!objectionPage) source.objection = null;
+  // Someone who signed in with Google to call Karen and never went further: an account, no workspace, one step away.
+  const ready = await hasAccountOnly();
   const sourceQuery = new URLSearchParams({ ...(source.source_path ? { from: source.source_path } : {}), ...(source.objection ? { objection: source.objection } : {}) }).toString();
   return (
     <>
@@ -45,6 +51,15 @@ export default async function KarenPage({ searchParams }: PageProps<"/karen">) {
       <JsonLd data={faqLd(FAQ.map(([q, a]) => ({ q, a })))} />
       <Glow>
       <Section className="pt-14 md:pt-20">
+        {ready && (
+          <div className="bg-card border-signal/50 mb-10 flex flex-col gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center sm:justify-between md:p-6">
+            <div className="space-y-1">
+              <div className="text-lg font-medium">Welcome back. Call {FIRST_NAME} next.</div>
+              <p className="text-muted-foreground text-sm">You&apos;re signed in, and your free trial starts with a prospect who has time to talk. Confirm your company and you&apos;re dialing.</p>
+            </div>
+            <Button variant="signal" size="lg" className="shrink-0" asChild><CtaLink ctaId="karen_returning_trial" href="/onboarding">Call {FIRST_NAME}</CtaLink></Button>
+          </div>
+        )}
         <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
           <div>
             <h1 className="font-display text-6xl leading-[0.95] text-balance md:text-[6rem]">Can you survive Karen?</h1>

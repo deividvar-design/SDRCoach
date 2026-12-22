@@ -34,6 +34,8 @@ interface Props {
   difficulty: Difficulty;
   level: LevelSpec;
   voiceConfigured: boolean;
+  /** A first line to read out, only for someone who has never made a call here. */
+  opener?: string | null;
 }
 
 type Stage = "idle" | "dialing" | "live" | "ending" | "error";
@@ -52,7 +54,7 @@ export function CallScreen(props: Props) {
   );
 }
 
-function CallScreenInner({ target, difficulty, level, voiceConfigured }: Props) {
+function CallScreenInner({ target, difficulty, level, voiceConfigured, opener }: Props) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -320,7 +322,7 @@ function CallScreenInner({ target, difficulty, level, voiceConfigured }: Props) 
             </div>
           )}
 
-          <p className="mt-6 h-5 text-sm text-[#b9c0cb]">
+          <p className="mt-6 min-h-5 text-sm text-[#b9c0cb]">
             {stage === "idle" && (!voiceConfigured ? "Voice service is not configured yet." : !audioOk ? "This browser cannot play the call." : "Ready when you are.")}
             {stage === "dialing" && "Ringing…"}
             {stage === "live" && (prospectSpeaking ? `${target.name.split(" ")[0]} is speaking` : "Listening to you")}
@@ -337,6 +339,14 @@ function CallScreenInner({ target, difficulty, level, voiceConfigured }: Props) 
               </span>
             )}
           </p>
+
+          {opener && (stage === "idle" || stage === "dialing" || (stage === "live" && !turns.some((t) => t.role === "rep"))) && (
+            <div className="mt-5 w-full max-w-md rounded-2xl bg-white/[0.08] px-5 py-4 text-left">
+              <div className="text-xs font-semibold text-[#ffb162]">Not sure how to start? Say this</div>
+              <p className="mt-1 text-[15px] leading-snug text-[#f4f1ea]">“{opener}”</p>
+              {stage === "idle" && <p className="mt-3 text-sm text-[#b9c0cb]">Then say what you sell and ask one question about their work. To win, ask for 15 minutes on a day you name.</p>}
+            </div>
+          )}
 
           <div className="mt-8 flex items-center gap-3">
             {stage === "idle" || stage === "error" ? (

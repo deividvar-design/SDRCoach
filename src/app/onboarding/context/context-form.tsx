@@ -7,12 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { draftFromWebsite, saveCompanyContext, type OnboardingState } from "../actions";
+import { SIGNUP_REASONS } from "@/lib/marketing/signup-intent";
 import type { WorkspaceDraft } from "@/lib/onboarding/draft";
 
-export function ContextForm({ site }: { site?: string }) {
+type Context = Pick<WorkspaceDraft, "company_description" | "product_description" | "ideal_customer_profile">;
+
+export function ContextForm({ site, saved }: { site?: string; saved: Context }) {
   const [state, formAction, pending] = useActionState<OnboardingState, FormData>(saveCompanyContext, {});
   const [website, setWebsite] = useState(site ?? "");
-  const [fields, setFields] = useState({ company_description: "", product_description: "", ideal_customer_profile: "" });
+  const [fields, setFields] = useState(saved);
   const [target, setTarget] = useState<WorkspaceDraft["target"] | null>(null);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [drafting, startDraft] = useTransition();
@@ -84,6 +87,20 @@ export function ContextForm({ site }: { site?: string }) {
           <input type="hidden" name="starter_target" value={JSON.stringify(target)} />
         </div>
       )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="signup_reason">Why are you here? <span className="text-muted-foreground font-normal">(optional)</span></Label>
+          <select id="signup_reason" name="signup_reason" defaultValue="" className="border-input bg-background text-foreground focus-visible:ring-ring/50 h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px]">
+            <option value="">Pick one</option>
+            {SIGNUP_REASONS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+          </select>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="signup_goal">What would make it pay off? <span className="text-muted-foreground font-normal">(optional)</span></Label>
+          <Input id="signup_goal" name="signup_goal" maxLength={500} placeholder="One sentence is plenty." />
+        </div>
+      </div>
 
       {state.error && <p className="text-destructive text-sm">{state.error}</p>}
       <Button type="submit" size="lg" className="w-full" disabled={pending || drafting}>

@@ -1,3 +1,4 @@
+import { FIRST_NAME, FIRST_PROSPECT } from "@/lib/onboarding/first-call";
 import Link from "next/link";
 import { dateFormatter } from "@/lib/tz";
 import { daysAgoIso } from "@/lib/utils";
@@ -106,6 +107,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const board = leaderboard(lite, names);
   const firstName = viewer.profile.full_name?.split(" ")[0] ?? "there";
 
+  // Nobody's first dial should start with a picker: straight to the friendly one.
+  const { data: firstTarget } = mine.length === 0 ? await supabase.from("targets").select("id").eq("org_id", viewer.org.id).eq("name", FIRST_PROSPECT.name).eq("is_archived", false).limit(1).maybeSingle() : { data: null };
+
   const pill = "h-7 min-w-[42px] items-center justify-center rounded-lg px-2 text-sm font-semibold";
   const setupDone = setup?.filter((s) => !!s.done).length ?? 0;
 
@@ -116,10 +120,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         <div>
           <p className="text-sm text-[#b9c0cb]">{new Date().toLocaleDateString("en-GB", { weekday: "long", month: "long", day: "numeric", timeZone: tz || "UTC" })}</p>
           <h1 className="mt-1.5 text-[34px] leading-tight font-semibold tracking-[-0.025em]">{streak >= 2 ? `Day ${streak}, ${firstName}.` : `Hey ${firstName}.`}</h1>
-          <p className="mt-1.5 text-base text-[#d9d4c9]">{mine.length === 0 ? "Make the first dial." : best != null ? `Your best score so far is ${best.toFixed(1)}. ${streak >= 2 ? "Keep it rolling." : "Pick up the phone."}` : streak >= 2 ? "Keep it rolling." : "Pick up the phone."}</p>
+          <p className="mt-1.5 text-base text-[#d9d4c9]">{mine.length === 0 ? (firstTarget ? `Start with ${FIRST_NAME}. She has time to talk, and she'll take a meeting if you ask well.` : "Make the first dial.") : best != null ? `Your best score so far is ${best.toFixed(1)}. ${streak >= 2 ? "Keep it rolling." : "Pick up the phone."}` : streak >= 2 ? "Keep it rolling." : "Pick up the phone."}</p>
         </div>
-        <Link href="/practice" className={callPillClass}>
-          Start a call
+        <Link href={firstTarget ? `/practice/call?target=${firstTarget.id}&difficulty=warm` : "/practice"} className={callPillClass}>
+          {firstTarget ? `Call ${FIRST_NAME}` : "Start a call"}
           <span aria-hidden className={callPillIconClass}><Phone className="size-3.5" strokeWidth={2.2} /></span>
         </Link>
       </BrandPanel>

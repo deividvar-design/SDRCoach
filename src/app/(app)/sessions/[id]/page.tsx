@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { onCurrentScale, reachedSkills, RUBRIC_KEYS, SCALE_CHANGED_AT } from "@/lib/scoring/rubric";
 import { ScoreReveal } from "@/components/report/score-reveal";
+import { NextProspect } from "@/components/trial/next-prospect";
 import { ScorePoller } from "@/components/report/score-poller";
 import { OutOfCalls } from "@/components/trial/out-of-calls";
 import { DimensionBars } from "@/components/report/dimension-bars";
@@ -285,6 +286,8 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
               <DimensionBars dimensions={score.dimensions} />
             </section>
           </div>
+
+          {isOwn && canManage(viewer.membership.role) && <NextProspect orgId={viewer.org.id} userId={viewer.userId} described={Boolean(viewer.org.product_description)} />}
 
           <section className="bg-card rounded-2xl border">
             <div className="flex flex-col gap-4 border-b px-6 py-4 sm:flex-row sm:items-center sm:justify-between">

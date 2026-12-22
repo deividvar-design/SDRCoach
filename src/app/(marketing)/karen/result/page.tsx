@@ -36,11 +36,13 @@ export default async function KarenResultPage() {
   // six-skill breakdown and the rematch come with the email.
   const locked = !demo.email;
   const reached = demo.score ? reachedSkills(demo.score.dimensions).length : 0;
-  const signup = demo.personal_email || !demo.email ? "/signup" : `/signup?email=${encodeURIComponent(demo.email)}`;
+  let signup = demo.personal_email || !demo.email ? "/signup" : `/signup?email=${encodeURIComponent(demo.email)}`;
   // Signed in with the same Google account that made the call: the trial is one click away.
   const {
     data: { user },
   } = await (await createClient()).auth.getUser();
+  // Signed in already: /signup would only bounce them here.
+  if (user) signup = "/onboarding";
   const viaGoogle = Boolean(user?.email && demo.email && user.email.toLowerCase() === demo.email);
   // The objection card that sent them here. Karen did not necessarily raise it; the line only reflects the page they came from.
   const cameFrom = demo.objection ? getObjectionPage(demo.objection) : null;
