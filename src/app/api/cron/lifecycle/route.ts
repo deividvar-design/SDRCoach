@@ -267,7 +267,8 @@ export async function GET(request: Request) {
     .eq("status", "ended")
     .lt("finalize_attempts", 3)
     .lte("ended_at", new Date(now - 15 * 60 * 1000).toISOString())
-    .gte("created_at", new Date(now - 3 * DAY).toISOString())
+    // A month, not days: an outage on our side can outlast a weekend, and the attempt cap already stops a hopeless one.
+    .gte("created_at", new Date(now - 30 * DAY).toISOString())
     .limit(5);
   for (const d of stuckDemos ?? []) {
     await finalizeDemo(d.id).catch((err) => reportError(err, { where: "cron_demo_finalize", extra: { demoId: d.id } }));
