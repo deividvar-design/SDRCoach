@@ -1,7 +1,6 @@
 import { pageMetadata } from "@/lib/seo";
 import { PLANS, TRIAL } from "@/lib/billing/plans";
 import { Glow } from "@/components/marketing/glow";
-import { bookingUrl } from "@/content/booking";
 import { FeatureRow } from "@/components/marketing/feature-row";
 import { CtaBand, Eyebrow, H2, ProofSection, Section } from "@/components/marketing/sections";
 import { Button } from "@/components/ui/button";
@@ -48,7 +47,6 @@ export default function ForManagersPage() {
             <Button size="lg" variant="signal" asChild><Link href="/signup">Start free trial</Link></Button>
             <Button size="lg" variant="outline" asChild><Link href="/pricing">See pricing</Link></Button>
           </div>
-          <p className="text-muted-foreground mt-4 text-sm">Running 3+ SDRs? <CtaLink ctaId="managers_founding_partner" href="/founding-partners" className="text-foreground underline underline-offset-4">Apply for a founding-partner pilot</CtaLink>, set up for you from your website.</p>
         </div>
       </Section>
       </Glow>
@@ -114,7 +112,7 @@ export default function ForManagersPage() {
         </dl>
       </Section>
 
-      <CtaBand title="Put your next hire on the phones a week earlier." link={{ href: bookingUrl("managers_cta"), label: "Rather talk it through? Book a 30-minute call", ctaId: "managers_book_call" }} />
+      <CtaBand title="Put your next hire on the phones a week earlier." />
     </>
   );
 }

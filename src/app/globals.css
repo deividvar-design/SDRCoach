@@ -313,11 +313,6 @@ html[data-consent="pending"] [data-consent-banner] {
   display: block;
 }
 
-/* The founding-partner bar is in every marketing page's HTML; a remembered dismissal hides it before first paint. */
-html[data-fpbar="off"] [data-fp-bar] {
-  display: none;
-}
-
 /* The homepage's own palette: navy stage, peach accent, warm cream, and the light columns behind its dark bands. */
 :root {
   --hp-navy: #1b2632;

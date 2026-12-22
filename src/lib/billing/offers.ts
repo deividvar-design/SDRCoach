@@ -18,7 +18,7 @@ export interface Offer {
 }
 
 const DAY = 86_400_000;
-/** How long the break-up email's discount stays open. */
+/** How long the last trial email's discount stays open. */
 export const COMEBACK_DAYS = 7;
 
 /** The comeback offer runs to the end of the seventh day (UTC), so the date in the email is good all day. */

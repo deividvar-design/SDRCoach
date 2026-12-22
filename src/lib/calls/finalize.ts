@@ -248,7 +248,6 @@ async function afterCollect(db: Db, orgId: string, userId: string) {
   if (connected === 5) await track("fifth_call", { plan: orgRow?.plan ?? "" }).catch(() => {});
   if (orgRow?.plan !== "trial") return;
   const t = trialStatus(orgRow, connected);
-  if (t.callsLeft <= 2 && t.callsLeft > 0) await sendLifecycle(orgId, "two_calls_left").catch((err) => reportError(err, { where: "trial_email", orgId }));
   if (t.callsLeft === 0) {
     // The trial is over now, not at the original end date: every later email and offer keys off trial_ends_at.
     if (new Date(orgRow.trial_ends_at).getTime() > Date.now()) await db.from("organizations").update({ trial_ends_at: new Date().toISOString() }).eq("id", orgId).eq("plan", "trial");

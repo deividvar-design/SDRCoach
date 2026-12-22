@@ -71,39 +71,6 @@ export const templates = {
     return { subject: "Karen is waiting", html: layout("Dial Karen.", lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join(""), cta), text: textOf(lines, cta) };
   },
 
-  /** Day 2: a prospect from their own list. Suppressed once a real target exists. */
-  quickDay2(p: { firstName: string; orgName: string }): Rendered {
-    const cta = { label: "Build a prospect", href: absoluteUrl("/targets") };
-    const lines = [
-      `Hi ${p.firstName},`,
-      "Pick one account from this quarter's list. Name, title, what they would push back on. Two minutes.",
-      `From then on ${p.orgName}'s reps dial your market, in its own words, instead of ours.`,
-    ];
-    return { subject: "Build a prospect from your real list", html: layout("Your market, not ours.", lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join(""), cta), text: textOf(lines, cta) };
-  },
-
-  /** Day 3: the coach review. Suppressed once any call has been scored. */
-  quickDay3(p: { firstName: string; orgName: string }): Rendered {
-    const cta = { label: "Request the review", href: absoluteUrl("/sessions") };
-    const lines = [
-      `Hi ${p.firstName},`,
-      "Open any call and ask for the coach's review. Six skills scored from the transcript, every objection tagged as handled or missed, and the one thing to change on the next dial.",
-      "It takes about a minute and it is the part reps come back for.",
-    ];
-    return { subject: "Request the coach review", html: layout("Get the call scored.", lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join(""), cta), text: textOf(lines, cta) };
-  },
-
-  /** Day 4: the team view. Suppressed once a second member has joined. */
-  quickDay4(p: { firstName: string; orgName: string }): Rendered {
-    const cta = { label: "Open the team view", href: absoluteUrl("/team") };
-    const lines = [
-      `Hi ${p.firstName},`,
-      "Invite one rep. The team page shows the weakest skill on the floor and the objection the team keeps losing, so the next one-to-one has an agenda before you open the call list.",
-      "Invites take a name and an email. The rep is dialing inside five minutes.",
-    ];
-    return { subject: "Open the team view", html: layout("Coach the pattern, not the call.", lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join(""), cta), text: textOf(lines, cta) };
-  },
-
   /** Internal: a trial that has not dialed by the end of day three. Everything needed to pick up the phone. */
   stalledTrial(p: { name: string; email: string; orgName: string; domain: string | null; reason: string | null; goal: string | null; variant: string | null; signedUp: string; adminUrl: string }): Rendered {
     const rows: [string, string][] = [
@@ -172,12 +139,6 @@ export const templates = {
     return reminder(p.calledKaren ? `You've met Karen. ${FIRST_NAME} is nicer.` : `${FIRST_NAME} is ready for your call`, p.calledKaren ? "Now try a call you can win." : "Your first call takes three minutes.", lines, "You're getting this because you made an account at 100dials.com. We won't remind you again.", cta);
   },
 
-  nudge(p: { firstName: string }): Rendered {
-    const cta = { label: "Dial a Level 1 persona", href: absoluteUrl("/practice") };
-    const lines = [`Hi ${p.firstName},`, "Your trial has been open for three days and nobody has made a call yet. The first one takes two minutes and the report lands a minute after.", "Level 1 is friendly. Nobody scores well on their first dial, which is the point."];
-    return { subject: "Two minutes for your first practice call", html: layout("The first call is the hardest. It's also two minutes.", lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join(""), cta), text: textOf(lines, cta) };
-  },
-
   threeDaysLeft(p: { firstName: string; orgName: string; calls: number; daysLeft: number }): Rendered {
     const cta = { label: "Pick a plan", href: absoluteUrl("/upgrade") };
     const made = p.calls === 0 ? "no practice calls yet" : `${p.calls} practice call${p.calls === 1 ? "" : "s"}`;
@@ -190,38 +151,17 @@ export const templates = {
     return { subject: `${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"} left on ${p.orgName}'s trial`, html: layout("Three days left. Here's where you stand.", lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join(""), cta), text: textOf(lines, cta) };
   },
 
-  chaseOne(p: { firstName: string; orgName: string; calls: number }): Rendered {
-    const cta = { label: "Pick a plan", href: absoluteUrl("/upgrade") };
+  /** The last trial email, about a week after the end: one question, and 20% off when `until` is given (founding partners get none). */
+  trialGoodbye(p: { firstName: string; orgName: string; until: string | null }): Rendered {
+    const cta = p.until ? { label: "Pick a plan with 20% off", href: absoluteUrl("/upgrade") } : { label: "Pick a plan", href: absoluteUrl("/upgrade") };
     const lines = [
       `Hi ${p.firstName},`,
-      p.calls > 0
-        ? `${p.orgName}'s trial ended two days ago with ${p.calls} practice call${p.calls === 1 ? "" : "s"} on the board. The targets, recordings, scores and coaching view are all still there, frozen where you left them.`
-        : `${p.orgName}'s trial ended two days ago and nobody made a call. That usually means the week got away from you, not that the idea was wrong.`,
-      "A plan starts at one seat and takes a minute to set up. Dialing resumes the moment it goes through, and the first payment carries a 30-day money-back guarantee.",
-      "If something stopped you, reply and say what it was. We read every one.",
+      `${p.orgName}'s trial is over and you didn't pick a plan. That's fine, but we'd like to know why.`,
+      "Was it the prospects, the scoring, the price, the timing, or something else? Just reply. One word is enough, and we read every answer.",
+      ...(p.until ? [`If you'd still like to carry on, any plan is 20% off for your first three months until ${p.until}. It comes off at checkout, with no code to type.`] : []),
+      "This is the last email about your trial. Your workspace stays readable, so nothing is lost.",
     ];
-    return { subject: `${p.orgName} on ${SITE.name}: what happens next`, html: layout("The trial ended. The work didn't have to.", lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join(""), cta), text: textOf(lines, cta), replyTo: SITE.company.email };
-  },
-
-  chaseFeedback(p: { firstName: string; orgName: string }): Rendered {
-    const lines = [
-      `Hi ${p.firstName},`,
-      `You tried ${SITE.name} with ${p.orgName} and didn't pick a plan. Fair enough. I'd like to know why, in one line, because it decides what we build next.`,
-      "Was it the prospects, the scoring, the price, the timing, or something I haven't thought of? Reply to this email with whichever it was. One word is fine.",
-      "If it was something we can fix, I'll tell you when it's fixed.",
-    ];
-    return { subject: "One line: what stopped you?", html: layout("What stopped you?", lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join("")), text: textOf(lines), replyTo: SITE.company.email };
-  },
-
-  chaseBreakup(p: { firstName: string; orgName: string; until: string }): Rendered {
-    const cta = { label: "Pick a plan with 20% off", href: absoluteUrl("/upgrade") };
-    const lines = [
-      `Hi ${p.firstName},`,
-      `This is the last email about ${p.orgName}'s trial. If the timing was wrong, no hard feelings, and your workspace stays readable so nothing is lost.`,
-      `If it was close, here is a nudge: pick any plan before ${p.until} and your first three months are 20% off. It is applied automatically at checkout, no code to type.`,
-      "After that we stop writing, and you can come back whenever the team is ready.",
-    ];
-    return { subject: `Last one from us: 20% off until ${p.until}`, html: layout("Last one from us.", lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join(""), cta), text: textOf(lines, cta), replyTo: SITE.company.email };
+    return { subject: "What stopped you?", html: layout("What stopped you?", lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join(""), cta), text: textOf(lines, cta), replyTo: SITE.company.email };
   },
 
   demoFollowUp(p: { firstName: string; email: string; overall: number; outcome: string; unsubscribeUrl: string }): Rendered {
@@ -237,12 +177,6 @@ export const templates = {
     ];
     const foot = `<p style="margin:12px 0 0;font-size:12px;color:#6b7480">This is the last email about your call. <a href="${p.unsubscribeUrl}" style="color:#6b7480">No more from us</a>.</p>`;
     return { subject: won ? "You beat Karen. Can your team?" : `${p.overall.toFixed(1)} against Karen. Here's how to climb`, html: layout("Round two.", lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join("") + foot, cta), text: textOf([...lines, "", `No more emails: ${p.unsubscribeUrl}`], cta) };
-  },
-
-  twoCallsLeft(p: { firstName: string; orgName: string }): Rendered {
-    const cta = { label: "See plans", href: absoluteUrl("/upgrade") };
-    const lines = [`Hi ${p.firstName},`, `${p.orgName} has two trial calls left. After that, dialing pauses until you pick a plan. Your history, targets and scores stay.`, "Plans are per seat with a monthly call allowance, and you can change seats any time."];
-    return { subject: "Two trial calls left", html: layout("Two calls left on the trial.", lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join(""), cta), text: textOf(lines, cta) };
   },
 
   trialEnded(p: { firstName: string; orgName: string; reason: "calls" | "time" }): Rendered {

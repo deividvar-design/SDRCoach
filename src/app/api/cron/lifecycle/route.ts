@@ -20,16 +20,15 @@ import { formatDate } from "@/lib/utils";
 import { randomBytes } from "node:crypto";
 import { PARTNER } from "@/content/founding-partners";
 import { buildPartnerReport, reportSummary } from "@/lib/partners/program";
-import { SPOTS_TAG } from "@/lib/partners/spots";
 import { affiliateStatement } from "@/lib/affiliates/program";
 import { isStatementDay, money, previousQuarter, statementLines } from "@/lib/affiliates/statements";
 import { AFFILIATE } from "@/content/affiliates";
-import { revalidateTag } from "next/cache";
 import { fetchAll } from "@/lib/supabase/paginate";
 
 export const maxDuration = 300;
 
 const DAY = 86_400_000;
+const GOODBYE_AFTER_DAYS = 6;
 
 /** Internal alert, once per workspace, to every admin address. Logged like a lifecycle email so it never repeats. */
 async function sendStalledAlert(db: ReturnType<typeof createAdminClient>, orgId: string, createdAt: string) {
@@ -63,10 +62,10 @@ function authorized(header: string | null, secret: string) {
 /**
  * Daily (Vercel cron). Emails first, then the sweep, so a slow transcript fetch never starves the mail:
  *  - one first-call reminder about a day after sign-up, with or without a workspace (lib/email/first-call-reminder.ts)
- *  - quick-start emails on days two to four, each skipped once the step is done
  *  - an internal stalled-trial alert when a workspace has not dialed by day three
  *  - three-days-left note to trial workspaces without a subscription
  *  - trial-ended notice for workspaces whose 14 days ran out in the last two weeks
+ *  - one last email about a week after that: what stopped you, with 20% off
  *  - repair of sessions stuck between states
  * All idempotent (email_log, finalize claim).
  */
@@ -78,40 +77,16 @@ export async function GET(request: Request) {
 
   const db = createAdminClient();
   const now = Date.now();
-  const results = { reminders: 0, quick: 0, stalled: 0, three_days: 0, ended: 0, chased: 0, demo_followups: 0, digests: 0, swept: { failed: 0, finalized: 0 }, demos_retried: 0, demos_swept: 0, partners_released: 0, partner_reports: 0, affiliate_statements: 0 };
+  const results = { reminders: 0, stalled: 0, three_days: 0, ended: 0, goodbyes: 0, demo_followups: 0, digests: 0, swept: { failed: 0, finalized: 0 }, demos_retried: 0, demos_swept: 0, partners_released: 0, partner_reports: 0, affiliate_statements: 0 };
 
   const { data: trials } = await db.from("organizations").select("id, created_at, trial_ends_at, stripe_subscription_id, partner_since").eq("plan", "trial").is("stripe_subscription_id", null).gt("trial_ends_at", new Date(now - 30 * DAY).toISOString()).limit(1000);
   for (const org of trials ?? []) {
     const ageDays = (now - new Date(org.created_at).getTime()) / DAY;
     const daysLeft = Math.ceil((new Date(org.trial_ends_at).getTime() - now) / DAY);
-    // Quick start, days two to four. Each step is skipped once the workspace has done that thing. Day one is the
-    // welcome email, sent when the workspace is created.
     const calls = () => db.from("call_sessions").select("id", { count: "exact", head: true }).eq("org_id", org.id).not("started_at", "is", null);
     if (FIRST_CALL_REMINDER_ON && reminderDue(org.created_at, now) && (await calls()).count === 0) {
       const r = await sendLifecycle(org.id, "nudge_day1").catch((err) => (reportError(err, { where: "cron_nudge_day1", orgId: org.id }), { sent: false }));
       if (r.sent) results.reminders += 1;
-    }
-    if (ageDays >= 1.85 && ageDays < 3) {
-      const { count } = await db.from("targets").select("id", { count: "exact", head: true }).eq("org_id", org.id).eq("kind", "real");
-      if ((count ?? 0) === 0) {
-        const r = await sendLifecycle(org.id, "quick_day2").catch((err) => (reportError(err, { where: "cron_quick_day2", orgId: org.id }), { sent: false }));
-        if (r.sent) results.quick += 1;
-      }
-    }
-    if (ageDays >= 2.85 && ageDays < 4) {
-      const { count } = await db.from("call_sessions").select("id", { count: "exact", head: true }).eq("org_id", org.id).eq("status", "scored");
-      // "Open any call and ask for the review" makes no sense to someone who has not made one.
-      if ((count ?? 0) === 0 && ((await calls()).count ?? 0) > 0) {
-        const r = await sendLifecycle(org.id, "quick_day3").catch((err) => (reportError(err, { where: "cron_quick_day3", orgId: org.id }), { sent: false }));
-        if (r.sent) results.quick += 1;
-      }
-    }
-    if (ageDays >= 3.85 && ageDays < 5) {
-      const { count } = await db.from("memberships").select("id", { count: "exact", head: true }).eq("org_id", org.id);
-      if ((count ?? 0) <= 1) {
-        const r = await sendLifecycle(org.id, "quick_day4").catch((err) => (reportError(err, { where: "cron_quick_day4", orgId: org.id }), { sent: false }));
-        if (r.sent) results.quick += 1;
-      }
     }
     // Stalled: three days in and nobody has dialed. One internal email with everything needed to call them.
     if (ageDays >= 2.85 && ageDays < 10 && (await calls()).count === 0) {
@@ -127,18 +102,14 @@ export async function GET(request: Request) {
       const r = await sendLifecycle(org.id, "trial_ended").catch((err) => (reportError(err, { where: "cron_trial_ended", orgId: org.id }), { sent: false }));
       if (r.sent) results.ended += 1;
     }
-    // After the trial, three touches for workspaces that never bought: a nudge, a question, and a 20% break-up.
-    // The next step is chosen from what was already sent, so a missed cron day never skips one.
+    // The last one, about a week after the end: what stopped you, plus 20% off. Founding partners already hold the
+    // founding price, and discounts never stack, so they get the question without the offer.
     const daysSinceEnd = (now - new Date(org.trial_ends_at).getTime()) / DAY;
-    if (daysSinceEnd >= 2 && !org.stripe_subscription_id) {
-      const { data: sent } = await db.from("email_log").select("kind").eq("org_id", org.id).in("kind", ["chase_1", "chase_feedback", "chase_breakup"]);
-      const done = new Set((sent ?? []).map((r) => r.kind));
-      // Founding partners already hold the founding price, and discounts never stack, so they skip the 20% break-up.
-      const step = !done.has("chase_1") ? "chase_1" : !done.has("chase_feedback") && daysSinceEnd >= 6 ? "chase_feedback" : !done.has("chase_breakup") && daysSinceEnd >= 12 && !org.partner_since ? "chase_breakup" : null;
-      if (step) {
-        const opts = step === "chase_1" ? { calls: (await db.from("call_sessions").select("id", { count: "exact", head: true }).eq("org_id", org.id).not("started_at", "is", null)).count ?? 0 } : step === "chase_breakup" ? { until: formatDate(comebackUntil(new Date(now))) } : {};
-        const r = await sendLifecycle(org.id, step, opts).catch((err) => (reportError(err, { where: `cron_${step}`, orgId: org.id }), { sent: false }));
-        if (r.sent) results.chased += 1;
+    if (daysSinceEnd >= GOODBYE_AFTER_DAYS) {
+      const { count: already } = await db.from("email_log").select("id", { count: "exact", head: true }).eq("org_id", org.id).in("kind", ["chase_feedback", "chase_breakup"]);
+      if (!already) {
+        const r = await (org.partner_since ? sendLifecycle(org.id, "chase_feedback") : sendLifecycle(org.id, "chase_breakup", { until: formatDate(comebackUntil(new Date(now))) })).catch((err) => (reportError(err, { where: "cron_trial_goodbye", orgId: org.id }), { sent: false }));
+        if (r.sent) results.goodbyes += 1;
       }
     }
   }
@@ -163,7 +134,6 @@ export async function GET(request: Request) {
       const { data: released } = await db.from("partner_applications").update({ status: "released", released_at: new Date(now).toISOString() }).eq("id", app.id).eq("status", "approved").select("id").maybeSingle();
       if (!released) continue;
       results.partners_released += 1;
-      revalidateTag(SPOTS_TAG, "max");
       if (emailConfigured()) await sendMail({ to: app.email, ...templates.partnerReleased({ firstName, company: app.company, days: PARTNER.releaseAfterDays }) }).catch((err) => reportError(err, { where: "cron_partner_released", extra: { application: app.id } }));
       continue;
     }

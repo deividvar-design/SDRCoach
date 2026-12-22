@@ -7,7 +7,8 @@ import { PLANS } from "@/lib/billing/plans";
 import { FIRST_PROSPECT } from "@/lib/onboarding/first-call";
 import { KAREN } from "@/lib/demo/boss";
 
-export type LifecycleKind = "welcome" | "quick_day2" | "quick_day3" | "quick_day4" | "nudge_day1" | "nudge_day3" | "three_days_left" | "two_calls_left" | "trial_ended" | "chase_1" | "chase_feedback" | "chase_breakup" | "subscription_started" | "payment_failed" | "subscription_canceled" | `weekly_digest:${string}`;
+/** `chase_breakup` is the last trial email with 20% off (lib/billing/offers.ts keys the discount on it); `chase_feedback` is the same email without it. */
+export type LifecycleKind = "welcome" | "nudge_day1" | "three_days_left" | "trial_ended" | "chase_feedback" | "chase_breakup" | "subscription_started" | "payment_failed" | "subscription_canceled" | `weekly_digest:${string}`;
 
 /** Owner's address and first name. */
 export async function orgOwner(orgId: string) {
@@ -34,7 +35,7 @@ export async function orgManagers(orgId: string, ownerOnly = false) {
 }
 
 /** Sends a lifecycle email at most once per org (and per user when given). */
-export async function sendLifecycle(orgId: string, kind: LifecycleKind, opts: { userId?: string; reason?: "calls" | "time"; to?: { userId: string; email: string; firstName: string }; digest?: import("@/lib/stats/weekly-digest").WeeklyDigest; trial?: { calls: number; daysLeft: number }; calls?: number; until?: string } = {}) {
+export async function sendLifecycle(orgId: string, kind: LifecycleKind, opts: { userId?: string; reason?: "calls" | "time"; to?: { userId: string; email: string; firstName: string }; digest?: import("@/lib/stats/weekly-digest").WeeklyDigest; trial?: { calls: number; daysLeft: number }; until?: string } = {}) {
   // Without a provider nothing is recorded, so the email still goes out once one is configured.
   if (!emailConfigured()) return { sent: false, reason: "email not configured" };
 
@@ -59,17 +60,11 @@ export async function sendLifecycle(orgId: string, kind: LifecycleKind, opts: { 
   const callHref = absoluteUrl(dana?.data?.id ? `/practice/call?target=${dana.data.id}&difficulty=warm` : "/practice");
   const mail =
     kind === "welcome" ? templates.welcome({ ...base, karenHref })
-    : kind === "quick_day2" ? templates.quickDay2(base)
-    : kind === "quick_day3" ? templates.quickDay3(base)
-    : kind === "quick_day4" ? templates.quickDay4(base)
     : kind === "nudge_day1" ? templates.nudgeDay1({ ...base, callHref })
-    : kind === "nudge_day3" ? templates.nudge(base)
     : kind === "three_days_left" ? templates.threeDaysLeft({ ...base, calls: opts.trial?.calls ?? 0, daysLeft: opts.trial?.daysLeft ?? 3 })
-    : kind === "two_calls_left" ? templates.twoCallsLeft(base)
     : kind === "trial_ended" ? templates.trialEnded({ ...base, reason: opts.reason ?? "time" })
-    : kind === "chase_1" ? templates.chaseOne({ ...base, calls: opts.calls ?? 0 })
-    : kind === "chase_feedback" ? templates.chaseFeedback(base)
-    : kind === "chase_breakup" ? templates.chaseBreakup({ ...base, until: opts.until ?? "" })
+    : kind === "chase_feedback" ? templates.trialGoodbye({ ...base, until: null })
+    : kind === "chase_breakup" ? templates.trialGoodbye({ ...base, until: opts.until ?? null })
     : kind === "subscription_started" ? templates.subscriptionStarted({ ...base, plan: PLANS.find((p) => p.id === org.plan)?.name ?? org.plan, seats: org.seat_limit })
     : kind === "payment_failed" ? templates.paymentFailed(base)
     : kind.startsWith("weekly_digest:") && opts.digest ? templates.weeklyDigest({ ...base, d: opts.digest })

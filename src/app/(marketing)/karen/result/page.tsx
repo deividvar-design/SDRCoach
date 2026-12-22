@@ -18,7 +18,6 @@ import { survivedLabel } from "@/lib/demo/share";
 import { comparedToOthers } from "@/lib/demo/benchmark";
 import { TRIAL } from "@/lib/billing/plans";
 import { createClient } from "@/lib/supabase/server";
-import { absoluteUrl } from "@/lib/site";
 import { authMethod } from "@/lib/demo/source";
 import { getObjectionPage } from "@/lib/objections";
 import { CtaLink } from "@/components/analytics/cta-link";
@@ -27,6 +26,9 @@ import { TOO_SHORT } from "@/lib/demo/boss";
 
 export const metadata = { title: "Your call with Karen", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
+
+/** The quiet row under the scorecard: 44px tall to tap, and it never competes with the one button above. */
+const QUIET_LINK = "inline-flex min-h-11 cursor-pointer items-center underline underline-offset-4 hover:text-foreground text-muted-foreground";
 
 export default async function KarenResultPage() {
   const demo = await currentDemo();
@@ -44,11 +46,9 @@ export default async function KarenResultPage() {
   } = await (await createClient()).auth.getUser();
   // Signed in already: /signup would only bounce them here.
   if (user) signup = "/onboarding";
-  const viaGoogle = Boolean(user?.email && demo.email && user.email.toLowerCase() === demo.email);
   // The objection card that sent them here. Karen did not necessarily raise it; the line only reflects the page they came from.
   const team = demo.challenge_id ? await challengeTeam(demo.challenge_id) : null;
   const cameFrom = demo.objection ? getObjectionPage(demo.objection) : null;
-  const forward = `mailto:?subject=${encodeURIComponent("Cold call practice for the team")}&body=${encodeURIComponent(`I just tried a cold call against an AI prospect on 100 Dials${demo.share_slug ? ` (my scorecard: ${absoluteUrl(`/karen/score/${demo.share_slug}`)})` : ""}. It does this for a whole SDR team, on prospects built from our own accounts. Ten free calls to try it: ${absoluteUrl("/signup")}`)}`;
 
   return (
     <Section className="pt-14 md:pt-20">
@@ -63,16 +63,6 @@ export default async function KarenResultPage() {
             <h1 className="font-display mt-4 text-5xl text-balance">The coach is reviewing it.</h1>
             <p className="text-muted-foreground mt-4 text-lg">About a minute. The transcript is being pulled, then six skills are scored and your report is written. This page updates itself.</p>
             {locked && <div className="mt-8"><EmailStep pending /></div>}
-            {/* The minute of waiting is the most attentive minute of the visit. The trial opens in a new tab so this page keeps polling. */}
-            <div className="bg-card mt-8 flex flex-col gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <div className="font-medium">While the coach works: this, for your whole team.</div>
-                <div className="text-muted-foreground text-sm">Prospects built from your own target accounts, three levels, every call scored like this one. Ten free calls, no card. Opens in a new tab; your scorecard stays here.</div>
-              </div>
-              <Button variant="signal" className="shrink-0" asChild>
-                <CtaLink ctaId="result_pending_trial" href={signup} target="_blank" rel="noopener">Start the team trial</CtaLink>
-              </Button>
-            </div>
           </>
         ) : demo.error === TOO_SHORT && !demo.score ? (
           <>
@@ -120,20 +110,18 @@ export default async function KarenResultPage() {
                 </div>
               )}
             </div>
+            {/* One next step at a time: the email first, then a call they can win. Everything else is a small link. */}
             {locked ? (
               <div className="mt-6"><EmailStep pending={false} /></div>
             ) : (
               <>
-                {demo.method !== "rematch" && (
-                  <form action={callKaren} className="bg-card mt-6 flex flex-col gap-3 rounded-2xl border p-5 sm:flex-row sm:items-center sm:justify-between">
-                    <input type="hidden" name="rematch" value="1" />
-                    <div>
-                      <div className="font-medium">Now call her again with that one fix.</div>
-                      <div className="text-muted-foreground text-sm">One rematch per person. Same Karen, same three minutes, and the coach scores the difference.</div>
-                    </div>
-                    <Button type="submit" variant="signal" className="shrink-0">Rematch</Button>
-                  </form>
-                )}
+                <div className="stage text-paper mt-6 flex flex-col gap-5 rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between md:p-7">
+                  <div>
+                    <h2 className="font-display text-3xl leading-tight">Now call someone you can win.</h2>
+                    <p className="text-paper/75 mt-1.5 text-sm">Dana runs operations at a freight company, and on Warm-up she&apos;s friendly and curious. She&apos;s in every free trial: {TRIAL.calls} calls, no card.</p>
+                  </div>
+                  <Button size="lg" variant="signal" className="shrink-0" asChild><CtaLink ctaId="report_trial" href={signup}>Call Dana free</CtaLink></Button>
+                </div>
                 <h2 className="mt-10 text-xl font-semibold">Your six skills</h2>
                 <dl className="bg-card mt-3 divide-y rounded-2xl border px-6">
                   {(Object.keys(RUBRIC) as RubricKey[]).map((k) => (
@@ -143,60 +131,22 @@ export default async function KarenResultPage() {
                     </div>
                   ))}
                 </dl>
-              </>
-            )}
-            <div className="bg-card mt-6 flex flex-col gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <div className="font-medium">Want a call you can win? Start with Dana.</div>
-                <div className="text-muted-foreground text-sm">She runs operations at a freight company, and on Warm-up she's friendly and curious. She's in every free trial: {TRIAL.calls} calls, no card, plus prospects built from your own accounts.</div>
-                <div className="text-muted-foreground mt-1 text-sm">Running 3+ SDRs? <CtaLink ctaId="report_founding_partner" href="/founding-partners" className="text-foreground underline underline-offset-4">Apply for a founding-partner pilot</CtaLink>, set up for you.</div>
-                {cameFrom && (
-                  <div className="text-muted-foreground mt-2 text-sm">
-                    You came from: &lsquo;{cameFrom.phrasings[0] ?? cameFrom.label}&rsquo;. <CtaLink ctaId="report_objection_page" href={`/objections/${cameFrom.slug}`} className="text-foreground underline underline-offset-4">Read how to handle it →</CtaLink>
-                  </div>
-                )}
-              </div>
-              <Button variant="signal" className="shrink-0" asChild><CtaLink ctaId="report_trial" href={signup}>Call Dana free</CtaLink></Button>
-            </div>
-            {!locked && (
-              <>
-                <p className="text-muted-foreground mt-8 text-sm">The full report, with the coach's notes on every skill, is in your inbox{demo.email_sent_at ? "" : " shortly"}.</p>
+                <p className="text-muted-foreground mt-3 text-sm">The full report, with the coach&apos;s notes on every skill, is in your inbox{demo.email_sent_at ? "" : " shortly"}.</p>
+                <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+                  {demo.method !== "rematch" && (
+                    <form action={callKaren}>
+                      <input type="hidden" name="rematch" value="1" />
+                      <button type="submit" className={QUIET_LINK}>Call Karen again (one rematch)</button>
+                    </form>
+                  )}
+                  {demo.share_slug && <ShareButton quiet path={`/karen/score/${demo.share_slug}`} survived={survivedLabel(demo.duration_seconds)} score={Number(demo.overall ?? 0)} />}
+                  {cameFrom && <CtaLink ctaId="report_objection_page" href={`/objections/${cameFrom.slug}`} className={QUIET_LINK}>How to handle &lsquo;{cameFrom.phrasings[0] ?? cameFrom.label}&rsquo;</CtaLink>}
+                </div>
                 {demo.share_slug && (
-                  <div className="bg-card mt-8 rounded-2xl border p-6">
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                      <div>
-                        <div className="font-medium">You lasted {survivedLabel(demo.duration_seconds)}. Tell someone.</div>
-                        <div className="text-muted-foreground text-sm">Your scorecard has a public page. It shows the time, the score and one line from the coach, nothing else.</div>
-                      </div>
-                      <ShareButton path={`/karen/score/${demo.share_slug}`} survived={survivedLabel(demo.duration_seconds)} score={Number(demo.overall ?? 0)} />
-                    </div>
-                    <div className="mt-5 border-t pt-5">
-                      <div className="mb-3 text-sm font-medium">Put yourself on this month's <Link href="/karen/leaderboard" className="underline underline-offset-4">leaderboard</Link></div>
-                      <LeaderboardForm joined={demo.leaderboard_opt_in} name={demo.display_name} />
-                    </div>
-                  </div>
-                )}
-                {!team && <p className="text-muted-foreground mt-8 text-sm">Run a team? <CtaLink ctaId="report_team_challenge" href="/challenge" className="text-foreground underline underline-offset-4">Send them one link and see who lasts longest</CtaLink>.</p>}
-                {demo.personal_email ? (
-                  <div className="stage text-paper mt-10 flex flex-col gap-5 rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between md:p-7">
-                    <div className="space-y-1.5">
-                      <div className="font-display text-3xl leading-tight">Your team should see this.</div>
-                      <div className="text-paper/75 text-sm">100 Dials does this for a whole SDR team, on prospects built from your own accounts. The note to your manager is written; it links your scorecard and the ten-call trial.</div>
-                    </div>
-                    <div className="flex shrink-0 flex-col gap-2">
-                      <Button size="lg" variant="signal" asChild><a href={forward}>Forward to my manager</a></Button>
-                      <Button size="lg" variant="outline" className="text-paper border-white/30 bg-transparent hover:bg-white/10 hover:text-paper" asChild><Link href={viaGoogle ? "/onboarding" : "/signup"}>Start my trial</Link></Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="stage text-paper mt-10 flex flex-col gap-5 rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between md:p-7">
-                    <div className="space-y-1.5">
-                      {viaGoogle && demo.email && <div className="dial text-paper/60 text-xs">SIGNED IN WITH GOOGLE · {demo.email.toUpperCase()}</div>}
-                      <div className="font-display text-3xl leading-tight">{viaGoogle ? `Your trial for ${demo.domain} is one click away.` : "Now try it on your own accounts."}</div>
-                      <div className="text-paper/75 text-sm">Prospects built from your own accounts, three levels, every call scored like this. Ten free calls, no card. Invite your reps when you're ready.</div>
-                    </div>
-                    <Button size="lg" variant="signal" className="shrink-0" asChild><Link href={viaGoogle ? "/onboarding" : signup}>Start my 10 free calls</Link></Button>
-                  </div>
+                  <details className="mt-3 text-sm" open={demo.leaderboard_opt_in}>
+                    <summary className={cn(QUIET_LINK, "w-fit list-none [&::-webkit-details-marker]:hidden")}>{demo.leaderboard_opt_in ? "This month's leaderboard" : "Join this month's leaderboard"}</summary>
+                    <div className="mt-4"><LeaderboardForm joined={demo.leaderboard_opt_in} name={demo.display_name} /></div>
+                  </details>
                 )}
               </>
             )}
