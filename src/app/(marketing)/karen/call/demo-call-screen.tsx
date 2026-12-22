@@ -228,14 +228,22 @@ function Inner({ demo, prospect, maxSeconds, voiceConfigured }: Props) {
               {stage === "live" && <span className={cn("text-muted-foreground", remaining <= 30 && "text-destructive")}>· {formatDuration(remaining)} left</span>}
             </div>
           )}
-          <p className="text-muted-foreground mt-6 h-5 text-sm">
+          <p className="text-muted-foreground mt-6 min-h-5 text-sm">
             {stage === "idle" && <span key="idle">{!voiceConfigured ? "Voice service is not configured yet." : !audioOk ? "This browser cannot play the call." : "Read your brief, headset on. She picks up as soon as it connects."}</span>}
             {stage === "dialing" && <span key="dialing">Ringing…</span>}
             {stage === "live" && <span key="live">{speaking ? "Karen is speaking" : "Listening to you"}</span>}
             {stage === "ending" && <span key="ending">{hungUp ? "Karen hung up. The coach is reviewing the call…" : "Call ended. The coach is reviewing it…"}</span>}
             {stage === "error" && <span key="error" className="text-destructive">{error}</span>}
           </p>
-          <div className="mt-8 flex items-center gap-3">
+          {/* Inside the call panel, not the sidebar: on a phone the brief sits below the fold, and people froze at hello. */}
+          {(stage === "idle" || stage === "dialing" || (stage === "live" && !turns.some((t) => t.role === "rep"))) && (
+            <div className="mt-5 w-full max-w-md rounded-2xl bg-white/[0.08] px-5 py-4 text-left">
+              {stage === "idle" && <p className="text-muted-foreground mb-3 text-sm">You sell {KAREN_BRIEF.company}: {KAREN_BRIEF.oneLine.charAt(0).toLowerCase() + KAREN_BRIEF.oneLine.slice(1)}</p>}
+              <div className="text-xs font-semibold text-[#ffb162]">Not sure how to start? Say this</div>
+              <p className="mt-1 leading-snug">&ldquo;{KAREN_BRIEF.opener}&rdquo;</p>
+            </div>
+          )}
+          <div className="mt-6 flex items-center gap-3">
             {stage === "idle" ? (
               <Button size="lg" variant="signal" onClick={dial} disabled={!canDial}><Mic /> Dial Karen</Button>
             ) : stage === "error" ? (

@@ -275,3 +275,25 @@ export const PARTNER_APPLICATIONS: PartnerApplication[] = [
     created_at: daysAgo(34),
   },
 ];
+
+/** Finished Karen calls for previewing /karen/result: sign one of these ids into the boss_demo cookie. */
+const demoCall = (n: number, over: Record<string, unknown>) => ({
+  id: `00000000-0000-4000-8000-00000000000${n}`,
+  email: null, domain: null, ip: null, newsletter: false, status: "scored", elevenlabs_conversation_id: "conv", prompt_hash: "x", finalize_attempts: 1, scoring_started_at: null, mints: 1,
+  started_at: daysAgo(0), ended_at: daysAgo(0), duration_seconds: 64, outcome: "rejected", outcome_reason: "She never heard why you were calling, so she had no reason to stay on.", overall: 1.4,
+  score: {
+    dimensions: Object.fromEntries(["opener", "reason_for_call", "discovery", "objection_handling", "value_prop", "close"].map((k, i) => [k, { score: [3, 1, 1, 2, 1, 1][i], rationale: "" }])),
+    strengths: ["You gave your name and company as soon as she asked: \"this is Sam, from Clausefield.\""],
+    improvements: ["When she asked \"who gave you this number?\", you went quiet. Answer in one line, then go straight to your reason: \"Your company site. I'm calling because contracts renew without review.\""],
+    coach_summary: "She decided in the first ten seconds.",
+  },
+  transcript: [], error: null, email_sent_at: null, followup_sent_at: null, share_slug: "preview01", display_name: null, display_company: null, leaderboard_opt_in: false, shared_at: null,
+  company: null, personal_email: false, gclid: null, gbraid: null, wbraid: null, email_added_at: null, method: "call", source_path: null, objection: null, analytics_id: "x", analytics_session: null, created_at: daysAgo(0),
+  ...over,
+});
+export const DEMO_CALLS = [
+  demoCall(1, {}),
+  demoCall(2, { email: "sam@example.com", domain: "example.com" }),
+  demoCall(3, { status: "failed", score: null, overall: null, outcome: null, outcome_reason: null, error: "401" }),
+  demoCall(4, { status: "created", mints: 0, prompt_hash: null, score: null, overall: null, outcome: null, outcome_reason: null }),
+];

@@ -13,6 +13,8 @@ export const KAREN_BRIEF = {
   ],
   proof: "A property group your size caught two contracts that were about to renew without review, and got better terms on both.",
   ask: "Book a 15-minute meeting for later this week.",
+  /** A first line to read out, so nobody freezes when she picks up. */
+  opener: "Hi Karen, it's [your name] from Clausefield. You weren't expecting my call. Can I take 20 seconds to say why I rang?",
 } as const;
 
 /** The same brief as one paragraph, for the prospect's and the scorer's prompts. */

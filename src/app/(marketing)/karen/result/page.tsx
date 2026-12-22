@@ -6,7 +6,6 @@ import { OUTCOME_TEXT } from "@/lib/domain/session-status";
 import { RUBRIC, type RubricKey } from "@/lib/scoring/rubric";
 import { Eyebrow, Section } from "@/components/marketing/sections";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { ResultPoller } from "./result-poller";
 import { LeaderboardForm } from "./leaderboard-form";
 import { EmailStep } from "./email-step";
@@ -14,6 +13,8 @@ import { TrackOnMount } from "@/components/analytics/identify";
 import { callKaren } from "../actions";
 import { ShareButton } from "../share-button";
 import { survivedLabel } from "@/lib/demo/share";
+import { comparedToOthers } from "@/lib/demo/benchmark";
+import { TRIAL } from "@/lib/billing/plans";
 import { createClient } from "@/lib/supabase/server";
 import { absoluteUrl } from "@/lib/site";
 import { authMethod } from "@/lib/demo/source";
@@ -30,7 +31,8 @@ export default async function KarenResultPage() {
   if (!demo) redirect("/karen?error=expired");
   if (demo.status === "created" || demo.status === "dialing") redirect("/karen/call");
   const pending = demo.status === "live" || demo.status === "ended" || demo.status === "scoring";
-  // The call button starts without an address. Until the caller gives one, the breakdown stays behind the email step.
+  // The call button starts without an address. The caller sees their time, score and first fix either way; the
+  // six-skill breakdown and the rematch come with the email.
   const locked = !demo.email;
   const signup = demo.personal_email || !demo.email ? "/signup" : `/signup?email=${encodeURIComponent(demo.email)}`;
   // Signed in with the same Google account that made the call: the trial is one click away.
@@ -80,36 +82,66 @@ export default async function KarenResultPage() {
           </>
         ) : demo.status === "failed" || !demo.score ? (
           <>
-            <h1 className="font-display mt-4 text-5xl text-balance">That one did not go through.</h1>
-            <p className="text-muted-foreground mt-4 text-lg">{demo.outcome_reason ?? "The call could not be scored. It happens, usually a microphone that was never allowed."} Start a free trial and Karen picks up every time.</p>
-            <Button size="lg" className="mt-8" asChild><Link href={signup}>Start a free trial</Link></Button>
+            <h1 className="font-display mt-4 text-5xl text-balance">{demo.status === "failed" && !demo.outcome_reason ? "We couldn't score that one." : "That one did not go through."}</h1>
+            <p className="text-muted-foreground mt-4 text-lg">{demo.outcome_reason ?? "The call happened, but the coach could not finish reviewing it. That's on us, not you."}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <form action={callKaren}>
+                {demo.email && <input type="hidden" name="rematch" value="1" />}
+                <CallKarenSubmit className="h-12 w-auto px-6 text-base">Call Karen again</CallKarenSubmit>
+              </form>
+              <Button size="lg" variant="outline" asChild><Link href={signup}>Start a free trial</Link></Button>
+            </div>
           </>
         ) : (
           <>
-            <h1 className="font-display mt-4 text-5xl text-balance">{demo.outcome === "meeting_booked" || demo.outcome === "callback" ? "You survived Karen." : "Karen won. Most people lose."}</h1>
-            <p className="text-muted-foreground mt-4 text-lg">
+            <h1 className="font-display mt-4 text-5xl text-balance">{demo.outcome === "meeting_booked" || demo.outcome === "callback" ? "You got past Karen." : `You lasted ${survivedLabel(demo.duration_seconds)}.`}</h1>
+            <p className="mt-4 text-lg">{comparedToOthers(demo.duration_seconds)}</p>
+            <p className="text-muted-foreground mt-2">
               <span className="text-foreground">{OUTCOME_TEXT[demo.outcome ?? ""] ?? "Ended"}.</span> {demo.outcome_reason}
             </p>
-            {locked && <div className="mt-8"><EmailStep pending={false} /></div>}
-            <div className={cn("mt-10 grid gap-6 md:grid-cols-[auto_1fr] md:items-start", locked && "pointer-events-none select-none blur-sm")} aria-hidden={locked}>
-              <div className="bg-card rounded-2xl border p-6 text-center md:w-44">
-                <div className="text-muted-foreground text-xs">Overall</div>
-                <div className="font-display mt-1 text-6xl">{Number(demo.overall ?? 0).toFixed(1)}</div>
-                <div className="text-muted-foreground text-xs">out of 10</div>
+            {/* Open to everyone: something worth having before anything is asked for. */}
+            <div className="bg-card mt-8 rounded-2xl border p-6 md:p-7">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                <h2 className="text-xl font-semibold">Fix this first</h2>
+                <p className="text-muted-foreground text-sm">Coach's score <span className="text-foreground tabular font-semibold">{Number(demo.overall ?? 0).toFixed(1)}</span> out of 10{Number(demo.overall ?? 0) < 3 ? ". Nearly every first call with her lands under 3." : ""}</p>
               </div>
-              <dl className="bg-card divide-y rounded-2xl border px-6">
-                {(Object.keys(RUBRIC) as RubricKey[]).map((k) => (
-                  <div key={k} className="flex items-center justify-between gap-4 py-3">
-                    <dt className="text-sm">{RUBRIC[k].label}</dt>
-                    <dd className="tabular font-medium">{demo.score!.dimensions[k].score}</dd>
-                  </div>
-                ))}
-              </dl>
+              <p className="mt-3 text-lg leading-relaxed">{demo.score.improvements[0]}</p>
+              {demo.score.strengths[0] && (
+                <div className="mt-5 border-t pt-5">
+                  <h3 className="text-sm font-medium">What worked</h3>
+                  <p className="text-muted-foreground mt-1.5 text-sm">{demo.score.strengths[0]}</p>
+                </div>
+              )}
             </div>
+            {locked ? (
+              <div className="mt-6"><EmailStep pending={false} /></div>
+            ) : (
+              <>
+                {demo.method !== "rematch" && (
+                  <form action={callKaren} className="bg-card mt-6 flex flex-col gap-3 rounded-2xl border p-5 sm:flex-row sm:items-center sm:justify-between">
+                    <input type="hidden" name="rematch" value="1" />
+                    <div>
+                      <div className="font-medium">Now call her again with that one fix.</div>
+                      <div className="text-muted-foreground text-sm">One rematch per person. Same Karen, same three minutes, and the coach scores the difference.</div>
+                    </div>
+                    <Button type="submit" variant="signal" className="shrink-0">Rematch</Button>
+                  </form>
+                )}
+                <h2 className="mt-10 text-xl font-semibold">Your six skills</h2>
+                <dl className="bg-card mt-3 divide-y rounded-2xl border px-6">
+                  {(Object.keys(RUBRIC) as RubricKey[]).map((k) => (
+                    <div key={k} className="flex items-center justify-between gap-4 py-3">
+                      <dt className="text-sm">{RUBRIC[k].label}</dt>
+                      <dd className="tabular font-medium">{demo.score!.dimensions[k].score}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </>
+            )}
             <div className="bg-card mt-6 flex flex-col gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <div className="font-medium">Your team's reps face these same objections.</div>
-                <div className="text-muted-foreground text-sm">Build their prospects from your own calls. 5 free calls, no card.</div>
+                <div className="font-medium">Want a call you can win? Start with Dana.</div>
+                <div className="text-muted-foreground text-sm">She runs operations at a freight company, and on Warm-up she's friendly and curious. She's in every free trial: {TRIAL.calls} calls, no card, plus prospects built from your own accounts.</div>
                 <div className="text-muted-foreground mt-1 text-sm">Running 3+ SDRs? <CtaLink ctaId="report_founding_partner" href="/founding-partners" className="text-foreground underline underline-offset-4">Apply for a founding-partner pilot</CtaLink>, set up for you.</div>
                 {cameFrom && (
                   <div className="text-muted-foreground mt-2 text-sm">
@@ -117,31 +149,11 @@ export default async function KarenResultPage() {
                   </div>
                 )}
               </div>
-              <Button variant="signal" className="shrink-0" asChild><CtaLink ctaId="report_trial" href={signup}>Start the team trial</CtaLink></Button>
-            </div>
-            <div className={cn("mt-8 grid gap-6 md:grid-cols-2", locked && "pointer-events-none select-none blur-sm")} aria-hidden={locked}>
-              <div>
-                <h2 className="font-medium">What worked</h2>
-                <ul className="text-muted-foreground mt-2 space-y-2 text-sm">{demo.score.strengths.slice(0, 2).map((s) => <li key={s}>{s}</li>)}</ul>
-              </div>
-              <div>
-                <h2 className="font-medium">What to fix first</h2>
-                <ul className="text-muted-foreground mt-2 space-y-2 text-sm">{demo.score.improvements.slice(0, 2).map((s) => <li key={s}>{s}</li>)}</ul>
-              </div>
+              <Button variant="signal" className="shrink-0" asChild><CtaLink ctaId="report_trial" href={signup}>Call Dana free</CtaLink></Button>
             </div>
             {!locked && (
               <>
                 <p className="text-muted-foreground mt-8 text-sm">The full report, with the coach's notes on every skill, is in your inbox{demo.email_sent_at ? "" : " shortly"}.</p>
-                {demo.method !== "rematch" && (
-                  <form action={callKaren} className="bg-card mt-6 flex flex-col gap-3 rounded-2xl border p-5 sm:flex-row sm:items-center sm:justify-between">
-                    <input type="hidden" name="rematch" value="1" />
-                    <div>
-                      <div className="font-medium">Read the fix. Then call her again.</div>
-                      <div className="text-muted-foreground text-sm">One rematch per person. Same Karen, same three minutes, and the coach scores the difference.</div>
-                    </div>
-                    <Button type="submit" variant="signal" className="shrink-0">Rematch</Button>
-                  </form>
-                )}
                 {demo.share_slug && (
                   <div className="bg-card mt-8 rounded-2xl border p-6">
                     <div className="flex flex-wrap items-center justify-between gap-4">
@@ -172,7 +184,7 @@ export default async function KarenResultPage() {
                   <div className="stage text-paper mt-10 flex flex-col gap-5 rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between md:p-7">
                     <div className="space-y-1.5">
                       {viaGoogle && demo.email && <div className="dial text-paper/60 text-xs">SIGNED IN WITH GOOGLE · {demo.email.toUpperCase()}</div>}
-                      <div className="font-display text-3xl leading-tight">{viaGoogle ? `Your trial for ${demo.domain} is one click away.` : "Karen is one of the easy ones."}</div>
+                      <div className="font-display text-3xl leading-tight">{viaGoogle ? `Your trial for ${demo.domain} is one click away.` : "Now try it on your own accounts."}</div>
                       <div className="text-paper/75 text-sm">Prospects built from your own accounts, three levels, every call scored like this. Five free calls, no card. Invite your reps when you're ready.</div>
                     </div>
                     <Button size="lg" variant="signal" className="shrink-0" asChild><Link href={viaGoogle ? "/onboarding" : signup}>Start my 5 free calls</Link></Button>

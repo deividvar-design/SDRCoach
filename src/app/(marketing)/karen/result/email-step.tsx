@@ -26,8 +26,8 @@ export function EmailStep({ pending: reviewing }: { pending: boolean }) {
   return (
     <form action={action} className="stage text-paper space-y-4 rounded-2xl p-6 md:p-7">
       <div>
-        <div className="font-display text-3xl leading-tight">{reviewing ? "Where should the report go?" : "Where do we send your scorecard?"}</div>
-        <p className="text-paper/75 mt-1.5 text-sm">The six-skill breakdown and the coach's notes unlock here and arrive by email. Any address works.</p>
+        <div className="font-display text-3xl leading-tight">{reviewing ? "Where should the full report go?" : "Get the full scorecard and a rematch"}</div>
+        <p className="text-paper/75 mt-1.5 text-sm">{reviewing ? "Your score shows here either way. The email brings all six skills with the coach's notes, and one rematch." : "All six skills with the coach's notes on each, in your inbox, and one more call with Karen. Any address works."}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
         <div className="space-y-1.5">
@@ -35,7 +35,7 @@ export function EmailStep({ pending: reviewing }: { pending: boolean }) {
           <Input id="result-email" name="email" type="email" autoComplete="email" placeholder="you@company.com" spellCheck={false} required className="text-paper placeholder:text-paper/45 h-12 border-white/20 bg-white/[0.07]" />
         </div>
         <Button type="submit" size="lg" variant="signal" disabled={pending} className="h-12">
-          {pending ? "Saving…" : "Show my scorecard"}
+          {pending ? "Saving…" : "Send my scorecard"}
         </Button>
       </div>
       <div className="flex items-start gap-2">
