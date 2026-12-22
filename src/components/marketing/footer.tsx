@@ -31,8 +31,8 @@ export function MarketingFooter({ placement = "footer" }: { placement?: string }
         {COLS.map((c) => (
           <div key={c.title}>
             <div className="mb-3 text-[12px] text-white/55">{c.title}</div>
-            <ul className="space-y-2 text-white/80">
-              {c.links.map(([href, label]) => <li key={href}><Link href={href} className="underline-offset-4 hover:text-white hover:underline">{label}</Link></li>)}
+            <ul className="text-white/80">
+              {c.links.map(([href, label]) => <li key={href}><Link href={href} className="inline-block py-1 underline-offset-4 hover:text-white hover:underline">{label}</Link></li>)}
               {c.title === "Legal" && <li><CookieSettingsLink /></li>}
             </ul>
           </div>
@@ -40,7 +40,7 @@ export function MarketingFooter({ placement = "footer" }: { placement?: string }
       </div>
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 py-6 text-[12px] text-white/70">
         <span>© {new Date().getFullYear()} {SITE.name}{SITE.company.legalName !== SITE.name ? ` · ${SITE.company.legalName}` : ""}</span>
-        <a href={`mailto:${SITE.company.email}`} className="underline underline-offset-4">{SITE.company.email}</a>
+        <a href={`mailto:${SITE.company.email}`} className="inline-block py-1.5 underline underline-offset-4">{SITE.company.email}</a>
       </div>
     </footer>
   );

@@ -39,7 +39,7 @@ export function PricingCalculator({ starterPrice, teamPrice, currency }: { start
           <Field label="Dials per rep per day" value={inputs.dialsPerDay} display={String(inputs.dialsPerDay)} range={INPUT_RANGES.dialsPerDay} onChange={(v) => setInput("dialsPerDay", v)} />
           <Field label="Connect rate" value={inputs.connectRate} display={`${(inputs.connectRate * 100).toFixed(1).replace(/\.0$/, "")}%`} range={INPUT_RANGES.connectRate} scale={100} onChange={(v) => setInput("connectRate", v)} />
           <details className="text-sm">
-            <summary className="text-muted-foreground cursor-pointer underline underline-offset-4">Adjust assumptions</summary>
+            <summary className="text-muted-foreground -my-2 cursor-pointer py-2 underline underline-offset-4">Adjust assumptions</summary>
             <div className="mt-4 space-y-4">
               <Constant label="Loaded cost per rep per month" note="Midpoint of US benchmarks; UK and EU buyers can lower it" value={constants.loadedCostPerRep} step={500} min={2000} max={20000} onChange={(v) => setConstant("loadedCostPerRep", v)} prefix="$" />
               <Constant label="Working days per month" value={constants.workingDays} step={1} min={15} max={23} onChange={(v) => setConstant("workingDays", v)} />

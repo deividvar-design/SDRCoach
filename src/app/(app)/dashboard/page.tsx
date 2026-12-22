@@ -144,7 +144,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <section className="bg-card overflow-hidden rounded-[18px] border">
             <div className="flex items-center justify-between px-6 py-[18px]">
               <h2 className="text-[17px] font-semibold">Recent calls</h2>
-              <Link href="/sessions" className="text-sm font-semibold hover:underline">View all</Link>
+              <Link href="/sessions" className="-my-2 py-2 text-sm font-semibold hover:underline">View all</Link>
             </div>
             {!scopeRows.length ? (
               <p className="text-muted-foreground border-t px-6 py-10 text-center text-sm">No calls yet. Make the first one.</p>
@@ -207,7 +207,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <section className="bg-card overflow-hidden rounded-[18px] border">
             <div className="flex items-center justify-between px-6 py-[18px]">
               <h2 className="text-[17px] font-semibold">Your levels</h2>
-              <Link href={`/team/${viewer.userId}`} className="text-sm font-semibold hover:underline">Your progress</Link>
+              <Link href={`/team/${viewer.userId}`} className="-my-2 py-2 text-sm font-semibold hover:underline">Your progress</Link>
             </div>
             <ul>
               {progress.map((p) => (

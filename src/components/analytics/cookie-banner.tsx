@@ -44,7 +44,7 @@ export function CookieBanner() {
 
 export function CookieSettingsLink() {
   return (
-    <button type="button" onClick={openConsent} className="cursor-pointer text-sm hover:underline underline-offset-4">
+    <button type="button" onClick={openConsent} className="cursor-pointer py-1 text-sm hover:underline underline-offset-4">
       Cookie settings
     </button>
   );

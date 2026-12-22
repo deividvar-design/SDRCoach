@@ -43,9 +43,8 @@ export function TrendChart({ points, max = 10 }: { points: TrendPoint[]; max?: n
         <g key={p.id}>
           <circle cx={x(i)} cy={y(p.value)} r={4} className="fill-foreground stroke-card" strokeWidth={2} />
           <circle cx={x(i)} cy={y(p.value)} r={12} fill="transparent">
-            <title>
-              {p.label}: {p.value.toFixed(1)}
-            </title>
+            {/* One string: React renders <title> with several children differently on the server and in the browser. */}
+            <title>{`${p.label}: ${p.value.toFixed(1)}`}</title>
           </circle>
         </g>
       ))}

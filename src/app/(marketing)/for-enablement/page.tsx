@@ -62,7 +62,7 @@ export default function ForEnablementPage() {
           body={<><p>Six dimensions anchored in published cold-call research and weighted toward what books meetings: reason for call, objection handling and the close carry the most.</p><p>Each score comes with a rationale quoting the rep's own words, plus deterministic stats the model cannot fudge: talk ratio, longest monologue, questions asked, filler words, time to first objection.</p></>}
           image="/screens/report.png"
           alt="Post-call report with overall score, coach summary, stats and dimension breakdown"
-          cta={<CtaLink ctaId="enablement_rubric_report" href="/sample-report" className="text-foreground font-medium underline underline-offset-4">See a sample scored report →</CtaLink>}
+          cta={<CtaLink ctaId="enablement_rubric_report" href="/sample-report" className="-my-2 inline-block py-2 text-foreground font-medium underline underline-offset-4">See a sample scored report →</CtaLink>}
         />
         <FeatureRow
           eyebrow="Measurement"

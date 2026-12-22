@@ -55,7 +55,7 @@ export function AuthForm({ mode, next, invite, email, notice, intent }: { mode: 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label htmlFor="password">Password</Label>
-            {mode === "login" && <Link href="/forgot-password" className="text-muted-foreground text-xs hover:underline underline-offset-4">Forgot it?</Link>}
+            {mode === "login" && <Link href="/forgot-password" className="text-muted-foreground -my-2 -mr-2 p-2 text-xs hover:underline underline-offset-4">Forgot it?</Link>}
           </div>
           <Input id="password" name="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={8} required />
         </div>

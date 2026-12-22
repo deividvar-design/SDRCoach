@@ -41,7 +41,7 @@ export function CompareTable({ starterPrice, teamPrice, currency }: { starterPri
     <section className="mx-auto w-full max-w-6xl px-6 py-11 md:py-16" aria-labelledby="compare-heading">
       <h2 id="compare-heading" className="font-display text-4xl leading-[1.05] text-balance md:text-5xl">Starter and Team, side by side.</h2>
       <details className="mt-6 md:hidden">
-        <summary className="cursor-pointer text-sm underline underline-offset-4">Show the comparison</summary>
+        <summary className="-my-2 cursor-pointer py-2 text-sm underline underline-offset-4">Show the comparison</summary>
         <div className="mt-4 overflow-x-auto">{table}</div>
       </details>
       <div className="mt-8 hidden md:block">{table}</div>

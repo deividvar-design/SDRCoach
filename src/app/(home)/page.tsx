@@ -270,7 +270,7 @@ export default async function HomePage() {
       <section className="mx-auto max-w-6xl px-6 pt-20 md:pt-24">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="text-[2rem] leading-tight font-semibold tracking-[-0.02em] md:text-[2.5rem]">The objections they&apos;ll hear on Monday.</h2>
-          <Link href="/objections" className="text-sm font-medium underline underline-offset-4">Read all 15 in the library</Link>
+          <Link href="/objections" className="-my-2 inline-block py-2 text-sm font-medium underline underline-offset-4">Read all 15 in the library</Link>
         </div>
         <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {objections.map((o) => (
@@ -290,7 +290,7 @@ export default async function HomePage() {
           <div className="text-[13px] font-medium text-[var(--hp-rust)]">For managers</div>
           <h2 className="mt-2 text-[1.9rem] leading-[1.1] font-semibold tracking-[-0.02em]">Coach the pattern instead of one recording.</h2>
           <p className="mt-3 text-sm leading-relaxed text-black/70">Every rep&apos;s six skills side by side, weakest first, plus the objection that ends the most calls.</p>
-          <Link href="/for-managers" className="mt-4 inline-block text-sm font-medium underline underline-offset-4">See the manager view</Link>
+          <Link href="/for-managers" className="mt-2 -mb-2 inline-block py-2 text-sm font-medium underline underline-offset-4">See the manager view</Link>
         </div>
         <div className="overflow-x-auto rounded-2xl bg-[var(--hp-card)] p-4">
           <table className="w-full min-w-[34rem] text-sm">
