@@ -8,8 +8,8 @@ import { templates } from "./templates";
 
 type Db = ReturnType<typeof createAdminClient>;
 
-/** Nothing below sends anything until this is true. It waits for the wording to be approved. */
-export const FIRST_CALL_REMINDER_ON: boolean = false;
+/** The switch for both reminders. On since 22 December 2026, when the wording was approved. */
+export const FIRST_CALL_REMINDER_ON: boolean = true;
 
 const DAY = 86_400_000;
 /**
