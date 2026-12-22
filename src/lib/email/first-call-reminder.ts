@@ -19,6 +19,16 @@ const DAY = 86_400_000;
 export const REMIND_FROM_DAYS = 0.85;
 export const REMIND_UNTIL_DAYS = 1.85;
 
+/**
+ * One-off, approved on 22 December 2026: the same email to everyone who stopped at the same point before the reminder
+ * existed. It runs with the daily job until `until`, so a send that failed gets a second go; nobody can get two,
+ * because each person has a single claim. Delete this once that date has passed.
+ */
+export const BACKLOG = { since: "2026-09-01T00:00:00Z", until: "2026-12-25T00:00:00Z" };
+
+/** The mail provider refuses bursts. */
+const PAUSE_MS = 600;
+
 export function reminderDue(createdAt: string, now: number) {
   const age = (now - new Date(createdAt).getTime()) / DAY;
   return age >= REMIND_FROM_DAYS && age < REMIND_UNTIL_DAYS;
@@ -29,19 +39,23 @@ export function reminderDue(createdAt: string, now: number) {
  * email each, ever. Left out: addresses nobody confirmed or signed in with (bots push other people's through the
  * form), anyone with an invite waiting, founders, and anyone who opted out of Karen emails.
  */
-export async function remindAccountsWithoutWorkspace(db: Db, now: number): Promise<number> {
+export async function remindAccountsWithoutWorkspace(db: Db, now: number, pauseMs = PAUSE_MS): Promise<number> {
+  const backlog = now < Date.parse(BACKLOG.until);
   const { data: people, error } = await db
     .from("profiles")
     .select("id, email, full_name")
-    .gt("created_at", new Date(now - REMIND_UNTIL_DAYS * DAY).toISOString())
+    .gt("created_at", backlog ? BACKLOG.since : new Date(now - REMIND_UNTIL_DAYS * DAY).toISOString())
     .lte("created_at", new Date(now - REMIND_FROM_DAYS * DAY).toISOString())
+    .order("created_at", { ascending: false })
     .limit(200);
   if (error) throw new Error(error.message);
 
   let sent = 0;
   for (const p of people ?? []) {
     try {
-      if (await remindOne(db, p)) sent += 1;
+      if (!(await remindOne(db, p))) continue;
+      sent += 1;
+      await new Promise((r) => setTimeout(r, pauseMs));
     } catch (err) {
       reportError(err, { where: "first_call_reminder", extra: { userId: p.id } });
     }
@@ -60,10 +74,12 @@ async function remindOne(db: Db, p: { id: string; email: string | null; full_nam
 
   const [{ data: invite }, { data: demos }] = await Promise.all([
     db.from("invites").select("id").eq("email", email).is("accepted_at", null).limit(1).maybeSingle(),
-    db.from("demo_calls").select("status, followup_sent_at").eq("email", email).limit(20),
+    db.from("demo_calls").select("status, created_at, followup_sent_at").eq("email", email).limit(20),
   ]);
-  // The Karen follow-up only goes out on day two, so a stamp this early means they clicked "no more emails".
-  if (invite || demos?.some((d) => d.followup_sent_at)) return false;
+  // "No more emails" and the day-two follow-up job leave the same stamp. The job never touches a call under two days
+  // old, so an earlier one is a person opting out.
+  const optedOut = demos?.some((d) => d.followup_sent_at && new Date(d.followup_sent_at).getTime() - new Date(d.created_at).getTime() < 2 * DAY);
+  if (invite || optedOut) return false;
 
   // The unique key is the claim: two overlapping runs cannot both insert it.
   const key = `first_call_reminder:${p.id}`;
