@@ -37,7 +37,7 @@ export function reminderDue(createdAt: string, now: number) {
 /**
  * People with an account and no workspace: they signed in, often with Google to call Karen, and stopped there. One
  * email each, ever. Left out: addresses nobody confirmed or signed in with (bots push other people's through the
- * form), anyone with an invite waiting, founders, and anyone who opted out of Karen emails.
+ * form), anyone a teammate ever invited (their workspace is someone else's), founders, and anyone who opted out of Karen emails.
  */
 export async function remindAccountsWithoutWorkspace(db: Db, now: number, pauseMs = PAUSE_MS): Promise<number> {
   const backlog = now < Date.parse(BACKLOG.until);
@@ -73,7 +73,7 @@ async function remindOne(db: Db, p: { id: string; email: string | null; full_nam
   if (!email || !auth.user?.email_confirmed_at || !auth.user.last_sign_in_at || isAdminEmail(email)) return false;
 
   const [{ data: invite }, { data: demos }] = await Promise.all([
-    db.from("invites").select("id").eq("email", email).is("accepted_at", null).limit(1).maybeSingle(),
+    db.from("invites").select("id").eq("email", email).limit(1).maybeSingle(),
     db.from("demo_calls").select("status, created_at, followup_sent_at").eq("email", email).limit(20),
   ]);
   // "No more emails" and the day-two follow-up job leave the same stamp. The job never touches a call under two days

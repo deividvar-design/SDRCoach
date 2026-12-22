@@ -63,7 +63,7 @@ describe("first-call reminder", () => {
     ["never confirmed the address", { confirmed: false }],
     ["never signed in", { signedIn: false }],
     ["is a founder", { email: "founder@100dials.com" }],
-    ["has an invite waiting", { invited: true }],
+    ["was invited by a teammate", { invited: true }],
     ["opted out of Karen emails", { demos: [{ status: "scored", created_at: "2027-01-11T10:00:00Z", followup_sent_at: "2027-01-11T12:00:00Z" }] }],
   ])("skips someone who %s", async (_why, over) => {
     expect(await remindAccountsWithoutWorkspace(world(over), NOW, 0)).toBe(0);
