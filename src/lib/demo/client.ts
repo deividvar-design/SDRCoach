@@ -4,26 +4,28 @@
  * order, limit, range, single/maybeSingle, count head, insert/update/upsert/delete, rpc, auth, storage).
  * Purely for screenshots and UI work without a database. Not a test double for RLS.
  */
-import { DEMO_CALLS, DEMO_USER, INVITES, KNOWLEDGE, MEMBERSHIPS, ORG, PARTNER_APPLICATIONS, PROFILES, SCORES, SESSIONS, TARGETS, TRANSCRIPTS, USAGE } from "./fixtures";
+import { CHALLENGES, DEMO_CALLS, DEMO_USER, INVITES, KNOWLEDGE, MEMBERSHIPS, ORG, PARTNER_APPLICATIONS, PROFILES, SCORES, SESSIONS, TARGETS, TRANSCRIPTS, USAGE } from "./fixtures";
 
 type Row = Record<string, unknown>;
 
 /**
  * DEMO_NEW=1 previews someone who has just signed up: an account, no workspace, no calls, nothing described.
  * DEMO_NEW=called previews an owner whose only call is a scored one.
+ * DEMO_NEW=trial previews an owner a few scored calls into a trial.
  */
 const NEW = process.env.DEMO_NEW === "1";
 const CALLED = process.env.DEMO_NEW === "called";
+const TRIAL = process.env.DEMO_NEW === "trial";
 const shared = globalThis as unknown as { __demoTables?: Record<string, Row[]> };
 
 // On globalThis: each route bundles its own copy of this module, and the sign-up path spans several.
 const TABLES: Record<string, Row[]> = (shared.__demoTables ??= {
-  organizations: [{ ...ORG, ...(NEW ? { company_description: null, product_description: null, ideal_customer_profile: null } : {}) } as unknown as Row],
+  organizations: [{ ...ORG, ...(NEW ? { company_description: null, product_description: null, ideal_customer_profile: null } : {}), ...(TRIAL ? { plan: "trial", trial_call_limit: 100, trial_ends_at: new Date(Date.now() + 9 * 86_400_000).toISOString(), stripe_subscription_id: null } : {}) } as unknown as Row],
   profiles: (NEW ? PROFILES.map((p) => ({ ...p, recording_ack_at: null })) : PROFILES) as unknown as Row[],
   memberships: (NEW ? [] : MEMBERSHIPS) as unknown as Row[],
   invites: INVITES as unknown as Row[],
   targets: (NEW ? [] : CALLED ? TARGETS.map((t) => ({ ...t, kind: t.kind === "real" ? "practice" : t.kind })) : TARGETS) as unknown as Row[],
-  call_sessions: (NEW ? [] : CALLED ? [{ ...SESSIONS.find((s) => s.status === "scored" && !s.boss)!, user_id: DEMO_USER.id }] : SESSIONS) as unknown as Row[],
+  call_sessions: (NEW ? [] : CALLED ? [{ ...SESSIONS.find((s) => s.status === "scored" && !s.boss)!, user_id: DEMO_USER.id }] : TRIAL ? SESSIONS.map((s) => ({ ...s, user_id: DEMO_USER.id })) : SESSIONS) as unknown as Row[],
   call_transcripts: TRANSCRIPTS as unknown as Row[],
   call_scores: SCORES as unknown as Row[],
   knowledge_sources: KNOWLEDGE as unknown as Row[],
@@ -34,6 +36,7 @@ const TABLES: Record<string, Row[]> = (shared.__demoTables ??= {
   billing_events: [],
   feedback: [],
   demo_calls: DEMO_CALLS as unknown as Row[],
+  challenges: CHALLENGES as unknown as Row[],
 });
 
 interface Relation {

@@ -45,6 +45,8 @@ Self-serve signup is business-email only: `src/lib/email/business.ts` checks the
 
 **First-call reminder.** The daily job sends one email about a day after sign-up to an owner with no calls (`nudge_day1`) or to an account with no workspace (`remindAccountsWithoutWorkspace`). `FIRST_CALL_REMINDER_ON` in `src/lib/email/first-call-reminder.ts` switches both.
 
+**Team challenge.** `/challenge` makes a `challenges` row: the slug opens the call page for reps, the 48-character board token opens the manager's results. Challenge calls are ordinary `demo_calls` with `challenge_id` and `challenge_name`; they skip the per-address, per-domain and per-connection limits and use `CHALLENGE_LIMITS` instead, still inside the daily total. The board shows name, time, score, weakest skill and outcome, never the transcript or email, because that is what reps are told.
+
 Every new workspace gets the six practice personas from `src/content/practice-personas.ts` inserted on creation. Every new org is `plan = 'trial'` with `trial_call_limit = 10`, `trial_ends_at = now() + 14 days`, and a unique `trial_domain` so a company gets one trial. `src/lib/billing/trial.ts` computes status from connected calls only; `POST /api/calls` returns 402 with `code: "trial_exhausted"` when the trial is spent, the app shell shows a banner, and `/upgrade` shows the plans. Plans live in `src/lib/billing/plans.ts` and feed both `/pricing` and `/upgrade`. Stripe Checkout starts subscriptions, the customer portal manages them, and a signature-verified webhook syncs state (`src/lib/billing/sync.ts`).
 
 ## Internal admin console

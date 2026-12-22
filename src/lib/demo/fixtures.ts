@@ -288,7 +288,7 @@ const demoCall = (n: number, over: Record<string, unknown>) => ({
     coach_summary: "She decided in the first ten seconds.",
   },
   transcript: [], error: null, email_sent_at: null, followup_sent_at: null, share_slug: "preview01", display_name: null, display_company: null, leaderboard_opt_in: false, shared_at: null,
-  company: null, personal_email: false, gclid: null, gbraid: null, wbraid: null, email_added_at: null, method: "call", source_path: null, objection: null, analytics_id: "x", analytics_session: null, created_at: daysAgo(0),
+  company: null, personal_email: false, gclid: null, gbraid: null, wbraid: null, email_added_at: null, method: "call", source_path: null, objection: null, analytics_id: "x", analytics_session: null, challenge_id: null, challenge_name: null, created_at: daysAgo(0),
   ...over,
 });
 export const DEMO_CALLS = [
@@ -296,4 +296,9 @@ export const DEMO_CALLS = [
   demoCall(2, { email: "sam@example.com", domain: "example.com" }),
   demoCall(3, { status: "failed", score: null, overall: null, outcome: null, outcome_reason: null, error: "401" }),
   demoCall(4, { status: "created", mints: 0, prompt_hash: null, score: null, overall: null, outcome: null, outcome_reason: null }),
+  ...([["Maya", 131, 4.6, "callback"], ["Luka", 74, 2.8, "rejected"], ["Sara", 41, 1.9, "hung_up"]] as const).map(([name, secs, overall, outcome], i) => demoCall(i + 5, { challenge_id: "ch-1", challenge_name: name, duration_seconds: secs, overall, outcome, prompt_hash: "x" })),
+  demoCall(8, { challenge_id: "ch-1", challenge_name: "Tomas", status: "scoring", score: null, overall: null, outcome: null }),
 ];
+
+/** Previews at /challenge/acmesdrs01 and /challenge/board/aaaa… (48 a's). */
+export const CHALLENGES = [{ id: "ch-1", slug: "acmesdrs01", board_token: "a".repeat(48), team: "Brightline SDRs", email: "sam@brightline.io", domain: "brightline.io", personal_email: false, ip: null, created_at: daysAgo(0) }];

@@ -21,6 +21,7 @@ export const DEMO_ERRORS: Record<string, string> = {
   domain_limit: "Three people from your company have already called Karen today. Try again tomorrow, or start a free trial.",
   ip_limit: "Karen has had enough calls from this connection today. Try again tomorrow.",
   insert_failed: "Something went wrong. Try again in a minute.",
+  challenge_full: "Every call in this challenge has been used. Ask your manager for a new link.",
   expired: "That call is no longer on file. Start again.",
 };
 
@@ -44,7 +45,7 @@ const skipMx = (method: StartMethod) => process.env.SDRCOACH_DEMO === "1" || pro
  * Karen has hung up (attachDemoEmail). Google sign-in and One Tap arrive with an address and keep the per-address
  * rule. Every outcome is logged to the funnel.
  */
-export async function startDemo(p: { email?: string | null; company?: string | null; newsletter?: boolean; method: StartMethod; source?: KarenSource | null }): Promise<StartResult> {
+export async function startDemo(p: { email?: string | null; company?: string | null; newsletter?: boolean; method: StartMethod; source?: KarenSource | null; challenge?: { id: string; name: string } | null }): Promise<StartResult> {
   // A rematch is the one second call an address gets: the scorecard said what to fix, this is where they try it.
   const perEmail = p.method === "rematch" ? 2 : 1;
   const company = p.company?.replace(/\s+/g, " ").trim() || null;
@@ -62,7 +63,7 @@ export async function startDemo(p: { email?: string | null; company?: string | n
 
   const db = createAdminClient();
   const ip = await clientIp();
-  const limit = await checkDemoLimits(db, { email: known?.email ?? null, domain: known?.domain ?? null, ip, personal: known?.personal ?? false, perEmail });
+  const limit = await checkDemoLimits(db, { email: known?.email ?? null, domain: known?.domain ?? null, ip, personal: known?.personal ?? false, perEmail, challengeId: p.challenge?.id });
   if (limit === "busy") {
     // Keep the lead when there is one, skip the call. The row counts against nothing since it never connects.
     if (known) await db.from("demo_calls").insert({ email: known.email, domain: known.domain, ip, company, personal_email: known.personal, newsletter: Boolean(p.newsletter), status: "failed", error: "daily cap" });
@@ -73,7 +74,7 @@ export async function startDemo(p: { email?: string | null; company?: string | n
   // The limits above count calls that dialled. This one stops a script creating rows without ever dialling.
   if (ip) {
     const { count: recent } = await db.from("demo_calls").select("id", { count: "exact", head: true }).eq("ip", ip).gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
-    if ((recent ?? 0) >= 20) return reject("ip_limit");
+    if ((recent ?? 0) >= (p.challenge ? 40 : 20)) return reject("ip_limit");
   }
 
   const [click, analytics] = await Promise.all([readAdClick(), analyticsIdentity()]);
@@ -93,6 +94,8 @@ export async function startDemo(p: { email?: string | null; company?: string | n
       objection: p.source?.objection ?? null,
       analytics_id: analytics?.distinctId ?? null,
       analytics_session: analytics?.sessionId ?? null,
+      challenge_id: p.challenge?.id ?? null,
+      challenge_name: p.challenge?.name ?? null,
       ...click,
     })
     .select("id")

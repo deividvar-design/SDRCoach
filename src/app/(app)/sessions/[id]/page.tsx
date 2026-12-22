@@ -1,3 +1,4 @@
+import { UpgradeMoment } from "@/components/trial/upgrade-moment";
 import Link from "next/link";
 import { dateFormatter } from "@/lib/tz";
 import { notFound } from "next/navigation";
@@ -288,6 +289,7 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
           </div>
 
           {isOwn && canManage(viewer.membership.role) && <NextProspect orgId={viewer.org.id} userId={viewer.userId} described={Boolean(viewer.org.product_description)} />}
+          {isOwn && <UpgradeMoment viewer={viewer} />}
 
           <section className="bg-card rounded-2xl border">
             <div className="flex flex-col gap-4 border-b px-6 py-4 sm:flex-row sm:items-center sm:justify-between">

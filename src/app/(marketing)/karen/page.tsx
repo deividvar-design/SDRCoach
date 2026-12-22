@@ -1,3 +1,4 @@
+import { KarenClip } from "@/components/marketing/karen-clip";
 import { Button } from "@/components/ui/button";
 import { CtaLink } from "@/components/analytics/cta-link";
 import { FIRST_NAME } from "@/lib/onboarding/first-call";
@@ -81,7 +82,7 @@ export default async function KarenPage({ searchParams }: PageProps<"/karen">) {
               Karen is an AI prospect, like the ones reps call inside 100 Dials every day, only much harder. After the call, our coach scores six skills, from your opener to your close, and emails you the report. Nobody expects you to book her. Staying calm is the win.
             </p>
             <p className="text-muted-foreground mt-4 max-w-xl">
-              See <Link href="/karen/leaderboard" className="text-foreground underline underline-offset-4">who lasted longest this month</Link>, or read <Link href="/objections" className="text-foreground underline underline-offset-4">the objections she&apos;ll throw at you</Link> first.
+              See <Link href="/karen/leaderboard" className="text-foreground underline underline-offset-4">who lasted longest this month</Link>, or read <Link href="/objections" className="text-foreground underline underline-offset-4">the objections she&apos;ll throw at you</Link> first. Run a team? <CtaLink ctaId="karen_team_challenge" href="/challenge" className="text-foreground underline underline-offset-4">Send them one link and see who lasts</CtaLink>.
             </p>
           </div>
           <div className="space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
@@ -96,6 +97,7 @@ export default async function KarenPage({ searchParams }: PageProps<"/karen">) {
                 <CallKarenSubmit />
               </form>
               <p className="text-muted-foreground text-sm">No email needed to start. Allow your mic and Karen picks up. After the call, tell us where to send your score.</p>
+              <KarenClip />
               <div className="text-muted-foreground flex items-center gap-3 text-xs"><span className="bg-border h-px flex-1" />or<span className="bg-border h-px flex-1" /></div>
               <form action={signInWithGoogle}>
                 <input type="hidden" name="next" value={sourceQuery ? `/karen/start?${sourceQuery}` : "/karen/start"} />

@@ -53,6 +53,16 @@ export default function ForManagersPage() {
       </Section>
       </Glow>
 
+      <Section>
+        <div className="stage text-paper flex flex-col gap-6 rounded-3xl p-7 md:flex-row md:items-center md:justify-between md:p-10">
+          <div className="max-w-xl space-y-2">
+            <h2 className="font-display text-4xl text-balance">Find out who survives Karen.</h2>
+            <p className="text-paper/75">Send your team one link. Each rep cold calls our rudest prospect, and you see everyone&apos;s time, score and weakest skill on one page. Free, no accounts.</p>
+          </div>
+          <Button size="lg" variant="signal" className="shrink-0" asChild><CtaLink ctaId="managers_team_challenge" href="/challenge">Challenge my team</CtaLink></Button>
+        </div>
+      </Section>
+
       <Section className="space-y-24 border-t">
         <FeatureRow
           eyebrow="Ramp"

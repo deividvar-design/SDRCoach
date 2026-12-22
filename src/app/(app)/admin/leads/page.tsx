@@ -124,6 +124,37 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         </Table>
         <Pager path={PATH} state={state} total={count ?? 0} />
       </section>
+      <TeamChallenges />
     </div>
+  );
+}
+
+/** Managers who made a challenge: the warmest leads there are. */
+async function TeamChallenges() {
+  const db = createAdminClient();
+  const { data: made } = await db.from("challenges").select("id, team, email, board_token, created_at").order("created_at", { ascending: false }).limit(50);
+  if (!made?.length) return null;
+  const { data: calls } = await db.from("demo_calls").select("challenge_id, status").in("challenge_id", made.map((c) => c.id)).not("prompt_hash", "is", null);
+  return (
+    <section className="bg-card rounded-2xl border">
+      <h2 className="border-b px-5 py-4 font-medium">Team challenges</h2>
+      <Table>
+        <TableHeader><TableRow><TableHead>Team</TableHead><TableHead>Manager</TableHead><TableHead>Made</TableHead><TableHead className="text-right">Calls</TableHead><TableHead className="text-right">Scored</TableHead></TableRow></TableHeader>
+        <TableBody>
+          {made.map((c) => {
+            const own = (calls ?? []).filter((x) => x.challenge_id === c.id);
+            return (
+              <TableRow key={c.id}>
+                <TableCell><Link href={`/challenge/board/${c.board_token}`} className="font-medium hover:underline">{c.team}</Link></TableCell>
+                <TableCell><a href={`mailto:${c.email}`} className="hover:underline">{c.email}</a></TableCell>
+                <TableCell className="text-muted-foreground text-sm">{formatDate(c.created_at)}</TableCell>
+                <TableCell className="tabular text-right">{own.length}</TableCell>
+                <TableCell className="tabular text-right">{own.filter((x) => x.status === "scored").length}</TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </section>
   );
 }

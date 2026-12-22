@@ -31,7 +31,7 @@ export async function POST() {
   if (!claimed) return NextResponse.json({ error: "Try again." }, { status: 409 });
   // The daily limits were checked when the row was made, but they count minted calls only, so rows made in a burst
   // all passed. Counted again here with this call included, and the call is dropped if it is one too many.
-  if (demo.mints === 0 && (await overDemoLimits(db, { domain: demo.domain, ip: demo.ip, personal: demo.personal_email }))) {
+  if (demo.mints === 0 && (await overDemoLimits(db, { domain: demo.domain, ip: demo.ip, personal: demo.personal_email, challengeId: demo.challenge_id }))) {
     await db.from("demo_calls").update({ status: "failed", error: "limit at mint", prompt_hash: null }).eq("id", demo.id);
     return NextResponse.json({ error: "Karen has taken all the calls she'll take from here today. Come back tomorrow, or start a free trial." }, { status: 429 });
   }

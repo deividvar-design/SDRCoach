@@ -8,6 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { DEMO_COOKIE, currentDemo, demoCookieValue } from "@/lib/demo/session";
 import { DEMO_COOKIE_OPTIONS, attachDemoEmail, startDemo } from "@/lib/demo/start";
+import { TOO_SHORT } from "@/lib/demo/boss";
 import { cleanObjection, cleanSourcePath } from "@/lib/demo/source";
 
 /**
@@ -21,6 +22,15 @@ export async function callKaren(formData?: FormData) {
   if (!rematch) {
     const open = await currentDemo();
     if (open && open.status === "created" && !open.prompt_hash) redirect("/karen/call");
+  }
+  // "Call Karen again" after a team-challenge call that dropped or was too short: still that challenge, still that rep.
+  const last = rematch ? null : await currentDemo();
+  if (last?.challenge_id && last.challenge_name && (last.status === "failed" || last.error === TOO_SHORT)) {
+    const again = await startDemo({ method: "call", challenge: { id: last.challenge_id, name: last.challenge_name }, source: { source_path: "/challenge", objection: null } });
+    if ("waitlisted" in again) redirect("/karen?busy=1");
+    if ("error" in again) redirect(`/karen?error=${encodeURIComponent(again.code)}`);
+    (await cookies()).set(DEMO_COOKIE, demoCookieValue(again.id), DEMO_COOKIE_OPTIONS);
+    redirect("/karen/call");
   }
   const supabase = await createClient();
   const {

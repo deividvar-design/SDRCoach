@@ -43,13 +43,31 @@ export const DEMO_LIMITS = {
   globalPerDay: Number(process.env.DEMO_DAILY_CAP ?? 50),
 };
 
+/**
+ * A team calling through one manager's link shares an office connection and a domain, so the per-visitor limits would
+ * stop the fourth rep. A challenge has its own ceiling instead, and still counts against the day's total.
+ */
+export const CHALLENGE_LIMITS = { calls: 15, perIpPerDay: 20 };
+
 type Db = ReturnType<typeof createAdminClient>;
+
+/** Minted calls that a challenge call is counted against: this challenge ever, this connection today, everyone today. */
+async function challengeCounts(db: Db, challengeId: string, ip: string | null) {
+  const since = new Date(Date.now() - DAY).toISOString();
+  const minted = () => db.from("demo_calls").select("id", { count: "exact", head: true }).not("prompt_hash", "is", null);
+  const [own, byIp, global] = await Promise.all([minted().eq("challenge_id", challengeId), ip ? minted().eq("ip", ip).gte("created_at", since) : { count: 0 }, minted().gte("created_at", since)]);
+  return { own: own.count ?? 0, byIp: byIp.count ?? 0, global: global.count ?? 0 };
+}
 
 /**
  * Limits count calls that actually minted a voice token (prompt_hash set). Waitlisted rows, abandoned forms and
  * mic-denied attempts never count, so a failed first try is not a lifetime ban.
  */
-export async function checkDemoLimits(db: Db, { email, domain, ip, personal = false, perEmail = DEMO_LIMITS.perEmail }: { email?: string | null; domain?: string | null; ip: string | null; personal?: boolean; perEmail?: number }): Promise<string | null> {
+export async function checkDemoLimits(db: Db, { email, domain, ip, personal = false, perEmail = DEMO_LIMITS.perEmail, challengeId = null }: { email?: string | null; domain?: string | null; ip: string | null; personal?: boolean; perEmail?: number; challengeId?: string | null }): Promise<string | null> {
+  if (challengeId) {
+    const c = await challengeCounts(db, challengeId, ip);
+    return c.own >= CHALLENGE_LIMITS.calls ? "challenge_full" : c.byIp >= CHALLENGE_LIMITS.perIpPerDay ? "ip_limit" : c.global >= DEMO_LIMITS.globalPerDay ? "busy" : null;
+  }
   const since = new Date(Date.now() - DAY).toISOString();
   const count = async (q: ReturnType<Db["from"]>) => (await q).count ?? 0;
   const minted = () => db.from("demo_calls").select("id", { count: "exact", head: true }).not("prompt_hash", "is", null);
@@ -70,7 +88,11 @@ export async function checkDemoLimits(db: Db, { email, domain, ip, personal = fa
  * The same daily limits, counted after this call took its mint: a burst of rows created before any of them minted
  * all pass checkDemoLimits, so the mint itself is where the limit holds. True when this call is one too many.
  */
-export async function overDemoLimits(db: Db, { domain, ip, personal }: { domain: string | null; ip: string | null; personal: boolean }): Promise<boolean> {
+export async function overDemoLimits(db: Db, { domain, ip, personal, challengeId = null }: { domain: string | null; ip: string | null; personal: boolean; challengeId?: string | null }): Promise<boolean> {
+  if (challengeId) {
+    const c = await challengeCounts(db, challengeId, ip);
+    return c.own > CHALLENGE_LIMITS.calls || c.byIp > CHALLENGE_LIMITS.perIpPerDay || c.global > DEMO_LIMITS.globalPerDay;
+  }
   const since = new Date(Date.now() - DAY).toISOString();
   const count = async (q: ReturnType<Db["from"]>) => (await q).count ?? 0;
   const minted = () => db.from("demo_calls").select("id", { count: "exact", head: true }).not("prompt_hash", "is", null).gte("created_at", since);
@@ -83,14 +105,14 @@ export async function overDemoLimits(db: Db, { domain, ip, personal }: { domain:
 }
 
 /** Karen's brief. Every caller sells the same made-up product, shown to them on the page and on the call screen. */
-export function demoPrompt(demo: Pick<DemoCall, "id" | "email">) {
+export function demoPrompt(demo: Pick<DemoCall, "id" | "email" | "challenge_name">) {
   const org = {
     name: KAREN_BRIEF.company,
     company_description: KAREN_BRIEF.oneLine,
     product_description: KAREN_BRIEF_TEXT,
     ideal_customer_profile: "Procurement teams at mid-size and large companies with many suppliers.",
   };
-  const repName = demo.email?.split("@")[0]?.split(/[._-]/)[0] || "the rep";
+  const repName = demo.challenge_name?.split(" ")[0] || demo.email?.split("@")[0]?.split(/[._-]/)[0] || "the rep";
   // Karen is a boss too: where she is and how her day is going are rolled, from the call id so the scorer gets the same roll.
   const mood = rollMood("cold", seededRandom(demo.id));
   const prompt = buildPersonaPrompt({ target: KAREN, difficulty: "cold", org, repName: capitalise(repName), mood, gatekeeper: null, ttsModel: process.env.ELEVENLABS_TTS_MODEL }) + KAREN_SIGN_OFF;

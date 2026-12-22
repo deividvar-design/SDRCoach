@@ -36,43 +36,7 @@ export function AuthForm({ mode, next, invite, email, notice, intent }: { mode: 
   // The account exists; the only step left is the link in their inbox.
   if (state.confirmEmail) return <CheckInbox email={state.confirmEmail} invite={invite} />;
 
-  return (
-    <div className="space-y-6">
-      {!invite && <GoogleOneTap mode={mode} next={mode === "signup" ? "/onboarding" : next ?? "/dashboard"} />}
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{mode === "login" ? "Welcome back" : "Create your account"}</h1>
-        <p className="text-muted-foreground text-sm">
-          {mode === "login" ? "Sign in to keep training." : invite ? "You've been invited to join a team." : `Start your free trial: ${TRIAL.calls} calls, ${TRIAL.days} days, no card.`}
-        </p>
-      </div>
-
-      {intent && mode === "signup" && (
-        <p className="bg-card rounded-md border p-3 text-sm">
-          Starting a trial of the <span className="font-medium">{intent.planName}</span> plan, {BILLING_LABEL[intent.billing]}. The trial is free; you pick the plan when it ends. <Link href="/pricing" className="text-muted-foreground underline underline-offset-4">Change</Link>
-        </p>
-      )}
-
-      {notice && <p className={`rounded-md border p-3 text-sm ${notice.kind === "error" ? "border-destructive/40 text-destructive" : "text-muted-foreground"}`}>{notice.text}</p>}
-
-      <form action={signInWithGoogle}>
-        {next && <input type="hidden" name="next" value={next} />}
-        {invite && <input type="hidden" name="invite" value={invite} />}
-        <Button type="submit" size="lg" className="w-full gap-3">
-          <GoogleMark />
-          {mode === "login" ? "Sign in with Google" : "Continue with Google"}
-        </Button>
-        {mode === "signup" && !invite && (
-          <p className="bg-muted/60 mt-4 rounded-xl px-4 py-3 text-center text-sm">
-            Practising on your own? <Link href="/karen" className="font-medium underline underline-offset-4">Call Karen free</Link>, no account needed.
-          </p>
-        )}
-      </form>
-      <div className="text-muted-foreground flex items-center gap-3 text-xs">
-        <span className="bg-border h-px flex-1" />
-        or with email
-        <span className="bg-border h-px flex-1" />
-      </div>
-
+  const emailForm = (
       <form action={formAction} className="space-y-4">
         {next && <input type="hidden" name="next" value={next} />}
         {invite && <input type="hidden" name="invite" value={invite} />}
@@ -107,6 +71,56 @@ export function AuthForm({ mode, next, invite, email, notice, intent }: { mode: 
           {pending ? "One moment…" : mode === "login" ? "Sign in" : "Create account with email"}
         </Button>
       </form>
+  );
+
+  return (
+    <div className="space-y-6">
+      {!invite && <GoogleOneTap mode={mode} next={mode === "signup" ? "/onboarding" : next ?? "/dashboard"} />}
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">{mode === "login" ? "Welcome back" : "Create your account"}</h1>
+        <p className="text-muted-foreground text-sm">
+          {mode === "login" ? "Sign in to keep training." : invite ? "You've been invited to join a team." : `Start your free trial: ${TRIAL.calls} calls, ${TRIAL.days} days, no card.`}
+        </p>
+      </div>
+
+      {intent && mode === "signup" && (
+        <p className="bg-card rounded-md border p-3 text-sm">
+          Starting a trial of the <span className="font-medium">{intent.planName}</span> plan, {BILLING_LABEL[intent.billing]}. The trial is free; you pick the plan when it ends. <Link href="/pricing" className="text-muted-foreground underline underline-offset-4">Change</Link>
+        </p>
+      )}
+
+      {notice && <p className={`rounded-md border p-3 text-sm ${notice.kind === "error" ? "border-destructive/40 text-destructive" : "text-muted-foreground"}`}>{notice.text}</p>}
+
+      <form action={signInWithGoogle}>
+        {next && <input type="hidden" name="next" value={next} />}
+        {invite && <input type="hidden" name="invite" value={invite} />}
+        <Button type="submit" size="lg" className="w-full gap-3">
+          <GoogleMark />
+          {mode === "login" ? "Sign in with Google" : "Continue with Google"}
+        </Button>
+        {mode === "signup" && !invite && (
+          <p className="bg-muted/60 mt-4 rounded-xl px-4 py-3 text-center text-sm">
+            Practising on your own? <Link href="/karen" className="font-medium underline underline-offset-4">Call Karen free</Link>, no account needed.
+          </p>
+        )}
+      </form>
+      {/* Sign-up leads with Google; the email form is one click away, and already open for someone who arrived with an address. */}
+      {mode === "signup" && !invite && !email ? (
+        <details className="group">
+          <summary className="border-input hover:bg-accent focus-visible:ring-ring/50 flex h-11 cursor-pointer list-none items-center justify-center rounded-full border text-sm font-medium outline-none group-open:hidden focus-visible:ring-[3px] [&::-webkit-details-marker]:hidden">Use email instead</summary>
+          {emailForm}
+        </details>
+      ) : (
+        <>
+      <div className="text-muted-foreground flex items-center gap-3 text-xs">
+        <span className="bg-border h-px flex-1" />
+        or with email
+        <span className="bg-border h-px flex-1" />
+      </div>
+
+          {emailForm}
+        </>
+      )}
       {/* Outside the sign-in form: a form cannot sit inside another. */}
       {state.unconfirmedEmail && <ResendConfirmation email={state.unconfirmedEmail} invite={invite} variant="default" label="Send the confirmation email again" />}
 

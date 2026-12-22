@@ -133,6 +133,19 @@ export const templates = {
     return { subject: `${p.inviterName} invited you to ${p.orgName} on ${SITE.name}`, html: layout(`Join ${p.orgName}.`, lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join(""), cta), text: textOf(lines, cta) };
   },
 
+  /** Both links of a challenge, to the manager who just made it. */
+  challengeCreated(p: { team: string; teamLink: string; boardLink: string }): Rendered {
+    const cta = { label: "Open your board", href: p.boardLink };
+    const lines = [
+      `Your Karen challenge for ${p.team} is ready. Send your team this link:`,
+      p.teamLink,
+      "Each rep calls Karen for up to three minutes, and your board shows their time, score and weakest skill as the calls come in. Tell them low scores are normal. She's built to be hard.",
+      "Keep the board link to yourself: anyone who has it can see the results.",
+    ];
+    const html = lines.map((l) => (l === p.teamLink ? `<p style="margin:0 0 14px"><a href="${l}" style="color:#1b2632;font-weight:600;word-break:break-all">${esc(l)}</a></p>` : `<p style="margin:0 0 12px">${esc(l)}</p>`)).join("");
+    return { subject: `Your Karen challenge for ${p.team}`, html: layout("Your team's link.", html, cta), text: textOf(lines, cta) };
+  },
+
   /** About a day after the workspace was made, only when nobody has called. */
   nudgeDay1(p: { firstName: string; orgName: string; callHref: string }): Rendered {
     const cta = { label: `Call ${FIRST_NAME}`, href: p.callHref };

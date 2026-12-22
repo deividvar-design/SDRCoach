@@ -1,3 +1,4 @@
+import { challengeTeam } from "@/lib/demo/challenge";
 import Link from "next/link";
 import { AdsConversion } from "@/components/analytics/ads-conversion";
 import { redirect } from "next/navigation";
@@ -45,6 +46,7 @@ export default async function KarenResultPage() {
   if (user) signup = "/onboarding";
   const viaGoogle = Boolean(user?.email && demo.email && user.email.toLowerCase() === demo.email);
   // The objection card that sent them here. Karen did not necessarily raise it; the line only reflects the page they came from.
+  const team = demo.challenge_id ? await challengeTeam(demo.challenge_id) : null;
   const cameFrom = demo.objection ? getObjectionPage(demo.objection) : null;
   const forward = `mailto:?subject=${encodeURIComponent("Cold call practice for the team")}&body=${encodeURIComponent(`I just tried a cold call against an AI prospect on 100 Dials${demo.share_slug ? ` (my scorecard: ${absoluteUrl(`/karen/score/${demo.share_slug}`)})` : ""}. It does this for a whole SDR team, on prospects built from our own accounts. Ten free calls to try it: ${absoluteUrl("/signup")}`)}`;
 
@@ -103,6 +105,7 @@ export default async function KarenResultPage() {
             <p className="text-muted-foreground mt-2">
               <span className="text-foreground">{OUTCOME_TEXT[demo.outcome ?? ""] ?? "Ended"}.</span> {demo.outcome_reason}
             </p>
+            {team && <p className="border-signal/50 mt-4 rounded-xl border px-4 py-3 text-sm">You&apos;re on the {team} board. Whoever sent you the link sees your first name, time, score, weakest skill and how it ended.</p>}
             {/* Open to everyone: something worth having before anything is asked for. */}
             <div className="bg-card mt-8 rounded-2xl border p-6 md:p-7">
               <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
@@ -173,6 +176,7 @@ export default async function KarenResultPage() {
                     </div>
                   </div>
                 )}
+                {!team && <p className="text-muted-foreground mt-8 text-sm">Run a team? <CtaLink ctaId="report_team_challenge" href="/challenge" className="text-foreground underline underline-offset-4">Send them one link and see who lasts longest</CtaLink>.</p>}
                 {demo.personal_email ? (
                   <div className="stage text-paper mt-10 flex flex-col gap-5 rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between md:p-7">
                     <div className="space-y-1.5">

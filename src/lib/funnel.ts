@@ -8,6 +8,7 @@ export type FunnelKind =
   | "karen_submit"
   | "karen_rejected"
   | "karen_email"
+  | "challenge_created"
   | "site_fetch_failed"
   | "reward_claimed"
   | "affiliate_signup"

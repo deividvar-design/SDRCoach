@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: absoluteUrl("/blog"), lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     { url: absoluteUrl("/objections"), lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: absoluteUrl("/karen"), lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    { url: absoluteUrl("/challenge"), lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: absoluteUrl("/karen/leaderboard"), lastModified: now, changeFrequency: "weekly", priority: 0.4 },
     { url: absoluteUrl("/trust"), lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     { url: absoluteUrl("/refer"), lastModified: new Date("2026-10-30"), changeFrequency: "monthly", priority: 0.5 },

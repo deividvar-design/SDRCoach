@@ -13,6 +13,7 @@ export const PAGE_CARDS: Record<string, OgCardSpec> = {
   blog: { title: "Cold calling, with the data attached.", kicker: "Blog" },
   objections: { title: "Every cold-call objection, and what to say back.", kicker: "Objection library", footer: "Fifteen objections, three answers each" },
   karen: { title: "Can you survive Karen?", kicker: "The cold call you will not forget", footer: "Three minutes, no account" },
+  challenge: { title: "Which of your reps survives Karen?", kicker: "Team challenge", footer: "One link, no accounts" },
   leaderboard: { title: "Who lasted longest against Karen this month.", kicker: "Karen leaderboard", footer: "Three minutes, no account" },
   trust: { title: "How we handle your calls and data.", kicker: "Trust and security" },
   legal: { title: "The small print, written to be read.", kicker: "Legal" },
