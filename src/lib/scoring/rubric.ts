@@ -51,10 +51,47 @@ export const RUBRIC_WEIGHTS: Record<RubricKey, number> = {
 /** Recommend the next level after three calls averaging this or higher at the current level. */
 export const LEVEL_UP_THRESHOLD = 7;
 
-export function weightedOverall(d: Record<RubricKey, { score: number }>) {
-  const total = RUBRIC_KEYS.reduce((acc, k) => acc + d[k].score * RUBRIC_WEIGHTS[k], 0);
+/** Every rep who speaks gets a go at these two, so they are always scored. The other four can be "not reached". */
+export const ALWAYS_SCORED: RubricKey[] = ["opener", "reason_for_call"];
+
+/** A call that reached fewer skills than this cannot score above the cap: a sharp opener and a hang-up is not an 8. */
+export const FULL_CALL_SKILLS = 4;
+export const SHORT_CALL_CAP = 6;
+
+/** Skills the rep had a chance to use on this call. */
+export function reachedSkills(d: Record<RubricKey, { score: number | null }>) {
+  return RUBRIC_KEYS.filter((k) => typeof d[k]?.score === "number");
+}
+
+/** Weighted average over the skills the call reached, with their weights scaled back up to one. */
+export function weightedOverall(d: Record<RubricKey, { score: number | null }>) {
+  const reached = reachedSkills(d);
+  if (!reached.length) return 0;
+  const weight = reached.reduce((acc, k) => acc + RUBRIC_WEIGHTS[k], 0);
+  const raw = reached.reduce((acc, k) => acc + (d[k].score as number) * RUBRIC_WEIGHTS[k], 0) / weight;
+  const total = reached.length < FULL_CALL_SKILLS ? Math.min(raw, SHORT_CALL_CAP) : raw;
   return Math.round(total * 10) / 10;
 }
+
+/**
+ * When skills a call never reached stopped counting as near-zeros and the scale got fixed anchors.
+ * Scores from before this read lower for the same call, so nothing may present the difference as progress.
+ */
+export const SCALE_CHANGED_AT = "2026-12-22T08:30:00Z";
+export const onCurrentScale = (scoredAt: string | number | Date) => new Date(scoredAt).getTime() >= Date.parse(SCALE_CHANGED_AT);
+
+/** What a score means, the same words for every skill. The coach grades against these. */
+export const SCORE_ANCHORS = [
+  "0 to 1: had a fair chance and did nothing with it, or was rude, dishonest or not taking the call seriously. A hang-up is not by itself a reason for this.",
+  "2: tried, but in a way that made things worse: ignored what the prospect had just said, or argued.",
+  "3: did part of it: the intent is there, but vague, late or cut short.",
+  "4: did the basic thing, with a clear gap. Typical of a sincere first few calls.",
+  "5: did it adequately. An average new SDR in their first month.",
+  "6: did it properly, with one thing to sharpen.",
+  "7: a solid rep who books meetings at a normal rate.",
+  "8: specific, well timed, and it visibly moved the prospect.",
+  "9 to 10: near perfect for this call. Rare.",
+] as const;
 export const LEVEL_UP_MIN_CALLS = 3;
 
 /**

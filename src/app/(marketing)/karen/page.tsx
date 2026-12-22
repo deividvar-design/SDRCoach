@@ -26,7 +26,7 @@ export const metadata = pageMetadata({
 const FAQ: [string, string][] = [
   ["Is this really free?", `Yes. One three-minute call with Karen. No account, no card, no form. After the call, give us an email and we'll send your report. Want more calls, or prospects built from your own target companies? Start the ${TRIAL.days}-day free trial.`],
   ["Who is Karen?", "An AI prospect. She runs procurement, has 22 years in the job, and you just interrupted her. She's our hardest prospect, made even harder. She cuts you off, asks who you are, brings up the supplier she already uses, and tries to hang up."],
-  ["What does the report score?", "Six skills, each out of 10: opener, reason for calling, discovery, objection handling, value, and close. Each score comes with a quote from what you said. Nobody books Karen. Staying calm and asking one good question is the win."],
+  ["What does the report score?", "Six skills, each out of 10: opener, reason for calling, discovery, objection handling, value, and close. If she hangs up before you get to one, it isn't counted. Each score comes with a quote from what you said. Nobody books Karen. Staying calm and asking one good question is the win."],
   ["Can my whole team try it?", "Yes. Everyone can call her once with their own email, and the leaderboard shows how they did. Want your team to practice every day on prospects built from your accounts? Start a free trial and invite them."],
 ];
 

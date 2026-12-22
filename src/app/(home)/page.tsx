@@ -77,7 +77,7 @@ export default async function HomePage() {
   const FAQ = [
     ["What do my reps need to start?", `A browser and a microphone, on a laptop or a phone. No install, no dialer setup. Pick a prospect, press call, and it rings. Your first call takes under two minutes.`],
     ["Can the prospects sound like our market?", "Yes. Build prospects from the companies on your list, with their problems and objections. Upload call transcripts from Gong, Chorus, Apollo or your dialer, and the prospects learn how your buyers talk."],
-    ["How is a call scored?", `The coach scores six skills out of 10: ${RUBRIC_KEYS.map((k) => RUBRIC[k].label.toLowerCase()).join(", ")}. It quotes what the rep said and picks one thing to fix before the next call.`],
+    ["How is a call scored?", `The coach scores six skills out of 10: ${RUBRIC_KEYS.map((k) => RUBRIC[k].label.toLowerCase()).join(", ")}. A skill the call never got to isn't counted. It quotes what the rep said and picks one thing to fix before the next call.`],
     ["What's in the free trial?", `${TRIAL.calls} calls over ${TRIAL.days} days, with no card. Any email works. Scoring and the manager view are included.`],
     ["Does this replace live calling?", "No. It replaces the bad calls new reps make while they learn. They practice the opener and the hard objections here, then call real prospects ready."],
   ];

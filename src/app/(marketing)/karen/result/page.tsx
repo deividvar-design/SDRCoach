@@ -3,7 +3,8 @@ import { AdsConversion } from "@/components/analytics/ads-conversion";
 import { redirect } from "next/navigation";
 import { currentDemo } from "@/lib/demo/session";
 import { OUTCOME_TEXT } from "@/lib/domain/session-status";
-import { RUBRIC, type RubricKey } from "@/lib/scoring/rubric";
+import { reachedSkills, RUBRIC, RUBRIC_KEYS, type RubricKey } from "@/lib/scoring/rubric";
+import { cn } from "@/lib/utils";
 import { Eyebrow, Section } from "@/components/marketing/sections";
 import { Button } from "@/components/ui/button";
 import { ResultPoller } from "./result-poller";
@@ -34,6 +35,7 @@ export default async function KarenResultPage() {
   // The call button starts without an address. The caller sees their time, score and first fix either way; the
   // six-skill breakdown and the rematch come with the email.
   const locked = !demo.email;
+  const reached = demo.score ? reachedSkills(demo.score.dimensions).length : 0;
   const signup = demo.personal_email || !demo.email ? "/signup" : `/signup?email=${encodeURIComponent(demo.email)}`;
   // Signed in with the same Google account that made the call: the trial is one click away.
   const {
@@ -103,7 +105,7 @@ export default async function KarenResultPage() {
             <div className="bg-card mt-8 rounded-2xl border p-6 md:p-7">
               <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                 <h2 className="text-xl font-semibold">Fix this first</h2>
-                <p className="text-muted-foreground text-sm">Coach's score <span className="text-foreground tabular font-semibold">{Number(demo.overall ?? 0).toFixed(1)}</span> out of 10{Number(demo.overall ?? 0) < 3 ? ". Nearly every first call with her lands under 3." : ""}</p>
+                <p className="text-muted-foreground text-sm">Coach's score <span className="text-foreground tabular font-semibold">{Number(demo.overall ?? 0).toFixed(1)}</span> out of 10{reached < RUBRIC_KEYS.length ? `, on the ${reached} of ${RUBRIC_KEYS.length} skills you got to use` : ""}</p>
               </div>
               <p className="mt-3 text-lg leading-relaxed">{demo.score.improvements[0]}</p>
               {demo.score.strengths[0] && (
@@ -132,7 +134,7 @@ export default async function KarenResultPage() {
                   {(Object.keys(RUBRIC) as RubricKey[]).map((k) => (
                     <div key={k} className="flex items-center justify-between gap-4 py-3">
                       <dt className="text-sm">{RUBRIC[k].label}</dt>
-                      <dd className="tabular font-medium">{demo.score!.dimensions[k].score}</dd>
+                      <dd className={cn("tabular", demo.score!.dimensions[k].score == null ? "text-muted-foreground text-sm" : "font-medium")}>{demo.score!.dimensions[k].score ?? "Not reached"}</dd>
                     </div>
                   ))}
                 </dl>

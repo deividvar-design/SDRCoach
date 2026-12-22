@@ -7,6 +7,16 @@ export function DimensionBars({ dimensions }: { dimensions: ScoreDimensions }) {
     <dl className="space-y-5">
       {RUBRIC_KEYS.map((key) => {
         const d = dimensions[key];
+        if (d.score == null)
+          return (
+            <div key={key}>
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-sm font-medium">{RUBRIC[key].label}</dt>
+                <span className="text-muted-foreground text-sm">Not reached</span>
+              </div>
+              <dd className="text-muted-foreground mt-1.5 text-xs leading-relaxed">{d.rationale}</dd>
+            </div>
+          );
         const pct = Math.max(0, Math.min(100, (d.score / 10) * 100));
         return (
           <div key={key}>

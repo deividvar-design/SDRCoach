@@ -11,6 +11,7 @@ import { moodById } from "@/lib/domain/moods";
 import { PageHeader } from "@/components/shell/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { onCurrentScale, reachedSkills, RUBRIC_KEYS, SCALE_CHANGED_AT } from "@/lib/scoring/rubric";
 import { ScoreReveal } from "@/components/report/score-reveal";
 import { ScorePoller } from "@/components/report/score-poller";
 import { OutOfCalls } from "@/components/trial/out-of-calls";
@@ -53,6 +54,25 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
   const commentDates = Object.fromEntries(comments.map((c) => [c.id, fmtDate(c.created_at)]));
 
   const level = LEVELS[session.difficulty];
+  // The last call at the same level on the same scale: the fairest thing to measure this one against.
+  const { data: earlier } =
+    score && !session.boss && onCurrentScale(session.created_at)
+      ? await supabase
+          .from("call_sessions")
+          .select("id, call_scores!inner(overall)")
+          .eq("org_id", session.org_id)
+          .eq("user_id", session.user_id)
+          .eq("difficulty", session.difficulty)
+          .eq("boss", false)
+          .gte("created_at", SCALE_CHANGED_AT)
+          .lt("created_at", session.created_at)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : { data: null };
+  const before = earlier?.call_scores?.overall ?? null;
+  const gain = score && before != null ? Math.round((score.overall - before) * 10) / 10 : null;
+  const reached = score ? reachedSkills(score.dimensions).length : 0;
   const isOwn = session.user_id === viewer.userId;
   const nextLevel = LEVEL_LIST.find((l) => l.level === level.level + 1);
   const outcome = session.outcome ? OUTCOME_LABEL[session.outcome] : null;
@@ -203,6 +223,10 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
               <div>
                 <div className="text-muted-foreground mb-3 text-[13px]">Overall</div>
                 <ScoreReveal value={score.overall} animate={fresh === "1"} />
+                {gain != null && (
+                  <p className="mt-3 text-sm font-medium">{gain > 0 ? `Up ${gain.toFixed(1)} on ${isOwn ? "your" : "their"} last ${level.name} call` : `${isOwn ? "Your" : "Their"} last ${level.name} call was ${before!.toFixed(1)}`}</p>
+                )}
+                {reached < RUBRIC_KEYS.length && <p className="text-muted-foreground mt-1.5 text-sm">Scored on the {reached} of {RUBRIC_KEYS.length} skills this call reached.</p>}
               </div>
               {outcome && (
                 <div>

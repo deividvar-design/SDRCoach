@@ -5,6 +5,7 @@ import { KAREN } from "@/lib/demo/boss";
 import { coachLine, publicScorecard, survivedLabel } from "@/lib/demo/share";
 import { OUTCOME_TEXT } from "@/lib/domain/session-status";
 import { RUBRIC, type RubricKey } from "@/lib/scoring/rubric";
+import { cn } from "@/lib/utils";
 import { Eyebrow, Section } from "@/components/marketing/sections";
 import { Button } from "@/components/ui/button";
 import { ShareButton } from "../../share-button";
@@ -69,7 +70,7 @@ export default async function ScorecardPage({ params }: PageProps<"/karen/score/
             {(Object.keys(RUBRIC) as RubricKey[]).map((k) => (
               <div key={k} className="flex items-center justify-between gap-4 border-b py-3 last:border-0 sm:[&:nth-last-child(2)]:border-0">
                 <dt className="text-sm">{RUBRIC[k].label}</dt>
-                <dd className="tabular font-medium">{card.score!.dimensions[k].score}</dd>
+                <dd className={cn("tabular", card.score!.dimensions[k].score == null ? "text-muted-foreground text-sm" : "font-medium")}>{card.score!.dimensions[k].score ?? "Not reached"}</dd>
               </div>
             ))}
           </dl>

@@ -42,7 +42,7 @@ export async function buildWeeklyDigest(db: SupabaseClient<Database>, orgId: str
   // Top of the board needs enough reviews to mean something; reps choose what to review.
   const top = [...byRep.values()].filter((e) => e.scores.length >= MIN_REVIEWED_FOR_AVG).map((e) => ({ name: e.name, avg: avg(e.scores), calls: e.calls })).filter((e): e is { name: string; avg: number; calls: number } => e.avg != null).sort((a, b) => b.avg - a.avg)[0] ?? null;
 
-  const dims = RUBRIC_KEYS.map((k) => ({ key: k as RubricKey, avg: avg(scored.map((r) => (r.call_scores!.dimensions as ScoreDimensions)[k].score)) })).filter((d): d is { key: RubricKey; avg: number } => d.avg != null).sort((a, b) => a.avg - b.avg);
+  const dims = RUBRIC_KEYS.map((k) => ({ key: k as RubricKey, avg: avg(scored.map((r) => (r.call_scores!.dimensions as ScoreDimensions)[k].score).filter((v) => v != null)) })).filter((d): d is { key: RubricKey; avg: number } => d.avg != null).sort((a, b) => a.avg - b.avg);
 
   const objections = new Map<ObjectionKind, { count: number; clean: number }>();
   for (const r of scored) {

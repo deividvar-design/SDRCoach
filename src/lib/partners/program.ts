@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PARTNER } from "@/content/founding-partners";
+import { onCurrentScale } from "@/lib/scoring/rubric";
 import type { PartnerApplication, PartnerReport } from "@/types/database";
 
 type Db = ReturnType<typeof createAdminClient>;
@@ -39,20 +40,22 @@ export async function buildPartnerReport(db: Db, orgId: string, startedAt: strin
     .eq("boss", false)
     .gte("started_at", new Date(start).toISOString())
     .limit(2000);
-  type Row = { user_id: string; started_at: string | null; call_scores: { overall: number; dimensions: { objection_handling?: { score: number } } } | { overall: number; dimensions: { objection_handling?: { score: number } } }[] | null };
+  type Row = { user_id: string; started_at: string | null; call_scores: { overall: number; dimensions: { objection_handling?: { score: number | null } } } | { overall: number; dimensions: { objection_handling?: { score: number | null } } }[] | null };
   const calls = ((rows ?? []) as unknown as Row[])
     .map((r) => ({ user: r.user_id, at: new Date(r.started_at ?? 0).getTime(), score: Array.isArray(r.call_scores) ? r.call_scores[0] : r.call_scores }))
     .filter((c): c is { user: string; at: number; score: NonNullable<typeof c.score> } => Boolean(c.score));
+  // A first week graded on the old scale would make the change of scale look like the reps improved, so it is left blank.
   const first = calls.filter((c) => c.at < start + 7 * DAY);
+  const comparable = !onCurrentScale(now) || first.every((c) => onCurrentScale(c.at));
   const last = calls.filter((c) => c.at >= now - 7 * DAY);
   const reps = new Set(calls.map((c) => c.user)).size;
   return {
     calls: calls.length,
     reps,
     callsPerRep: reps ? Math.round((calls.length / reps) * 10) / 10 : 0,
-    firstWeekAvg: avg(first.map((c) => Number(c.score.overall))),
+    firstWeekAvg: !comparable ? null : avg(first.map((c) => Number(c.score.overall))),
     lastWeekAvg: avg(last.map((c) => Number(c.score.overall))),
-    objectionFirst: avg(first.map((c) => c.score.dimensions?.objection_handling?.score).filter((n): n is number => typeof n === "number")),
+    objectionFirst: !comparable ? null : avg(first.map((c) => c.score.dimensions?.objection_handling?.score).filter((n): n is number => typeof n === "number")),
     objectionLast: avg(last.map((c) => c.score.dimensions?.objection_handling?.score).filter((n): n is number => typeof n === "number")),
     firstWeekCalls: first.length,
     lastWeekCalls: last.length,

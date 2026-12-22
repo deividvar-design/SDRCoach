@@ -7,7 +7,7 @@ import { canManage } from "@/lib/domain/roles";
 import { notFound } from "next/navigation";
 import { LEVELS } from "@/lib/domain/levels";
 import { ROLE_LABEL } from "@/lib/domain/roles";
-import { RUBRIC, RUBRIC_KEYS, type RubricKey } from "@/lib/scoring/rubric";
+import { onCurrentScale, RUBRIC, RUBRIC_KEYS, type RubricKey } from "@/lib/scoring/rubric";
 import { average, levelProgress, personalBest, streakDays, type SessionLite } from "@/lib/stats/progress";
 import { createClient } from "@/lib/supabase/server";
 import {formatDuration, initials} from "@/lib/utils";
@@ -63,7 +63,7 @@ export default async function RepPage({ params }: PageProps<"/team/[userId]">) {
   const trend = [...scored]
     .reverse()
     .slice(-20)
-    .map((s) => ({ id: s.id, label: `${fmtDate(s.created_at)}, ${s.targets?.name ?? ""}`, value: s.call_scores!.overall }));
+    .map((s) => ({ id: s.id, label: `${fmtDate(s.created_at)}, ${s.targets?.name ?? ""}`, value: s.call_scores!.overall, current: onCurrentScale(s.created_at) }));
 
   const progress = levelProgress(lite);
 

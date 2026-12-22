@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RUBRIC_KEYS, RUBRIC_WEIGHTS, weightedOverall } from "./rubric";
+import { reachedSkills, RUBRIC_KEYS, RUBRIC_WEIGHTS, SHORT_CALL_CAP, weightedOverall } from "./rubric";
 
 describe("rubric", () => {
   it("weights sum to one", () => {
@@ -15,5 +15,22 @@ describe("rubric", () => {
     const a = weightedOverall({ ...base, close: { score: 10 } });
     const b = weightedOverall({ ...base, value_prop: { score: 10 } });
     expect(a).toBeGreaterThan(b);
+  });
+  const only = (scores: Partial<Record<(typeof RUBRIC_KEYS)[number], number>>) =>
+    Object.fromEntries(RUBRIC_KEYS.map((k) => [k, { score: scores[k] ?? null }])) as Record<(typeof RUBRIC_KEYS)[number], { score: number | null }>;
+  it("leaves out skills the call never reached", () => {
+    const d = only({ opener: 4, reason_for_call: 4, objection_handling: 4 });
+    expect(reachedSkills(d)).toHaveLength(3);
+    expect(weightedOverall(d)).toBe(4);
+  });
+  it("still counts a zero", () => {
+    expect(weightedOverall(only({ opener: 4, reason_for_call: 0, objection_handling: 4 }))).toBeLessThan(4);
+  });
+  it("caps a call that barely got going, and only that", () => {
+    expect(weightedOverall(only({ opener: 9, reason_for_call: 9, objection_handling: 9 }))).toBe(SHORT_CALL_CAP);
+    expect(weightedOverall(only({ opener: 9, reason_for_call: 9, objection_handling: 9, discovery: 9 }))).toBe(9);
+  });
+  it("never divides by nothing", () => {
+    expect(weightedOverall(only({}))).toBe(0);
   });
 });

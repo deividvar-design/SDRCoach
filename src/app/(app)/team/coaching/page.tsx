@@ -58,13 +58,16 @@ export default async function CoachingPage({ searchParams }: PageProps<"/team/co
     .filter((r) => r.score);
 
   // ---- Skills: team and per-rep averages per dimension
-  const teamDim = Object.fromEntries(RUBRIC_KEYS.map((k) => [k, avg(calls.map((c) => c.score!.dimensions[k].score))])) as Record<RubricKey, number | null>;
+  const teamDim = Object.fromEntries(RUBRIC_KEYS.map((k) => [k, avg(calls.map((c) => c.score!.dimensions[k].score).filter((v) => v != null))])) as Record<RubricKey, number | null>;
   const reps = new Map<string, { name: string; calls: number; overall: number[]; dims: Record<RubricKey, number[]> }>();
   for (const c of calls) {
     const entry = reps.get(c.user_id) ?? { name: c.profiles?.full_name ?? "Rep", calls: 0, overall: [], dims: Object.fromEntries(RUBRIC_KEYS.map((k) => [k, [] as number[]])) as Record<RubricKey, number[]> };
     entry.calls += 1;
     entry.overall.push(c.score!.overall);
-    for (const k of RUBRIC_KEYS) entry.dims[k].push(c.score!.dimensions[k].score);
+    for (const k of RUBRIC_KEYS) {
+      const v = c.score!.dimensions[k].score;
+      if (v != null) entry.dims[k].push(v);
+    }
     reps.set(c.user_id, entry);
   }
   const repRows = [...reps.entries()].sort((a, b) => (avg(a[1].overall) ?? 0) - (avg(b[1].overall) ?? 0));
@@ -140,7 +143,7 @@ export default async function CoachingPage({ searchParams }: PageProps<"/team/co
           <section className="bg-card rounded-2xl border">
             <div className="border-b px-6 py-4">
               <h2 className="font-medium">Skills by rep</h2>
-              <p className="text-muted-foreground text-sm">Average score per rubric dimension, lowest reps first. Green starts at 7.0, the bar for moving up a level.</p>
+              <p className="text-muted-foreground text-sm">Average score per rubric dimension, lowest reps first. Skills a call never reached are left out. Green starts at 7.0, the bar for moving up a level.</p>
               <div className="mt-2 flex items-center gap-1 text-xs" aria-hidden="true">
                 {[1, 2, 3, 4, 5].map((s) => <span key={s} className={`score-${s} h-3 w-6 rounded-sm`} />)}
                 <span className="text-muted-foreground ml-2">0 → 10</span>

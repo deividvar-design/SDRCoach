@@ -28,7 +28,8 @@ export type TranscriptTurn = {
 }
 
 export type ScoreDimension = {
-  score: number;
+  /** Null when the call ended before the rep had a chance to use the skill. Never counted as a zero. */
+  score: number | null;
   rationale: string;
 }
 
