@@ -51,7 +51,9 @@ export async function updateSession(request: NextRequest) {
   if (!user && isAppPath(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.searchParams.set("next", pathname);
+    // With its query, so an email link to one prospect still opens that prospect after signing in.
+    url.search = "";
+    url.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
     return NextResponse.redirect(url);
   }
 

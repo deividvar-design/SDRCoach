@@ -43,6 +43,8 @@ Self-serve signup is business-email only: `src/lib/email/business.ts` checks the
 
 **Sign-up to first call is one screen.** `/onboarding` asks for the company (pre-filled from a work address by `guessCompany`) and the recording consent, creates the workspace and opens the call screen with Dana on Warm-up. `personaliseWorkspace` reads their website after the response and fills in what they sell plus one buyer of their own, never overwriting anything typed meanwhile; the report after the first call (`NextProspect`) offers that buyer, or `/onboarding/context` when there was no site to read. Preview it with `SDRCOACH_DEMO=1 DEMO_NEW=1`.
 
+**First-call reminder.** The daily job sends one email about a day after sign-up to an owner with no calls (`nudge_day1`) or to an account with no workspace (`remindAccountsWithoutWorkspace`). `FIRST_CALL_REMINDER_ON` in `src/lib/email/first-call-reminder.ts` switches both.
+
 Every new workspace gets the six practice personas from `src/content/practice-personas.ts` inserted on creation. Every new org is `plan = 'trial'` with `trial_call_limit = 10`, `trial_ends_at = now() + 14 days`, and a unique `trial_domain` so a company gets one trial. `src/lib/billing/trial.ts` computes status from connected calls only; `POST /api/calls` returns 402 with `code: "trial_exhausted"` when the trial is spent, the app shell shows a banner, and `/upgrade` shows the plans. Plans live in `src/lib/billing/plans.ts` and feed both `/pricing` and `/upgrade`. Stripe Checkout starts subscriptions, the customer portal manages them, and a signature-verified webhook syncs state (`src/lib/billing/sync.ts`).
 
 ## Internal admin console

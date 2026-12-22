@@ -3,6 +3,7 @@ import { reportError } from "@/lib/sentry";
 import { NextResponse } from "next/server";
 import type { Json } from "@/types/database";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { FIRST_CALL_REMINDER_ON, remindAccountsWithoutWorkspace, reminderDue } from "@/lib/email/first-call-reminder";
 import { sendLifecycle } from "@/lib/email/lifecycle";
 import { sweepStaleSessions } from "@/lib/calls/sweep";
 import { DEMO_MAX_SECONDS, finalizeDemo } from "@/lib/demo/boss";
@@ -61,6 +62,7 @@ function authorized(header: string | null, secret: string) {
 
 /**
  * Daily (Vercel cron). Emails first, then the sweep, so a slow transcript fetch never starves the mail:
+ *  - one first-call reminder about a day after sign-up, with or without a workspace (lib/email/first-call-reminder.ts)
  *  - quick-start emails on days two to four, each skipped once the step is done
  *  - an internal stalled-trial alert when a workspace has not dialed by day three
  *  - three-days-left note to trial workspaces without a subscription
@@ -76,7 +78,7 @@ export async function GET(request: Request) {
 
   const db = createAdminClient();
   const now = Date.now();
-  const results = { quick: 0, stalled: 0, three_days: 0, ended: 0, chased: 0, demo_followups: 0, digests: 0, swept: { failed: 0, finalized: 0 }, demos_retried: 0, demos_swept: 0, partners_released: 0, partner_reports: 0, affiliate_statements: 0 };
+  const results = { reminders: 0, quick: 0, stalled: 0, three_days: 0, ended: 0, chased: 0, demo_followups: 0, digests: 0, swept: { failed: 0, finalized: 0 }, demos_retried: 0, demos_swept: 0, partners_released: 0, partner_reports: 0, affiliate_statements: 0 };
 
   const { data: trials } = await db.from("organizations").select("id, created_at, trial_ends_at, stripe_subscription_id, partner_since").eq("plan", "trial").is("stripe_subscription_id", null).gt("trial_ends_at", new Date(now - 30 * DAY).toISOString()).limit(1000);
   for (const org of trials ?? []) {
@@ -85,6 +87,10 @@ export async function GET(request: Request) {
     // Quick start, days two to four. Each step is skipped once the workspace has done that thing. Day one is the
     // welcome email, sent when the workspace is created.
     const calls = () => db.from("call_sessions").select("id", { count: "exact", head: true }).eq("org_id", org.id).not("started_at", "is", null);
+    if (FIRST_CALL_REMINDER_ON && reminderDue(org.created_at, now) && (await calls()).count === 0) {
+      const r = await sendLifecycle(org.id, "nudge_day1").catch((err) => (reportError(err, { where: "cron_nudge_day1", orgId: org.id }), { sent: false }));
+      if (r.sent) results.reminders += 1;
+    }
     if (ageDays >= 1.85 && ageDays < 3) {
       const { count } = await db.from("targets").select("id", { count: "exact", head: true }).eq("org_id", org.id).eq("kind", "real");
       if ((count ?? 0) === 0) {
@@ -94,7 +100,8 @@ export async function GET(request: Request) {
     }
     if (ageDays >= 2.85 && ageDays < 4) {
       const { count } = await db.from("call_sessions").select("id", { count: "exact", head: true }).eq("org_id", org.id).eq("status", "scored");
-      if ((count ?? 0) === 0) {
+      // "Open any call and ask for the review" makes no sense to someone who has not made one.
+      if ((count ?? 0) === 0 && ((await calls()).count ?? 0) > 0) {
         const r = await sendLifecycle(org.id, "quick_day3").catch((err) => (reportError(err, { where: "cron_quick_day3", orgId: org.id }), { sent: false }));
         if (r.sent) results.quick += 1;
       }
@@ -134,6 +141,10 @@ export async function GET(request: Request) {
         if (r.sent) results.chased += 1;
       }
     }
+  }
+
+  if (FIRST_CALL_REMINDER_ON && emailConfigured()) {
+    results.reminders += await remindAccountsWithoutWorkspace(db, now).catch((err) => (reportError(err, { where: "cron_account_reminder" }), 0));
   }
 
   // Founding partners. A pilot nobody dials in the release window gives its spot back; a pilot that reaches day 30

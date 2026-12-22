@@ -23,6 +23,15 @@ export interface Rendered {
   replyTo?: string;
 }
 
+function reminder(subject: string, title: string, lines: string[], foot: string, cta: { label: string; href: string }): Rendered {
+  const html = lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join("");
+  return {
+    subject,
+    html: emailLayout({ title, bodyHtml: html, cta, preheader: lines[1], afterHtml: esc(foot), footer: { name: SITE.name, legalName: SITE.company.legalName, address: SITE.company.address, privacyUrl: absoluteUrl("/privacy") } }),
+    text: textOf([...lines, "", foot], cta),
+  };
+}
+
 export const templates = {
   continueOnWork(p: { href: string }): Rendered {
     const cta = { label: "Start the free trial", href: p.href };
@@ -124,14 +133,30 @@ export const templates = {
     return { subject: `${p.inviterName} invited you to ${p.orgName} on ${SITE.name}`, html: layout(`Join ${p.orgName}.`, lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join(""), cta), text: textOf(lines, cta) };
   },
 
-  nudgeDay1(p: { firstName: string; orgName: string }): Rendered {
-    const cta = { label: "Make the first call", href: absoluteUrl("/practice") };
+  /** About a day after the workspace was made, only when nobody has called. */
+  nudgeDay1(p: { firstName: string; orgName: string; callHref: string }): Rendered {
+    const cta = { label: `Call ${FIRST_NAME}`, href: p.callHref };
     const lines = [
       `Hi ${p.firstName},`,
-      `${p.orgName}'s workspace has been open for a day and no call has been made yet. Nothing is wrong, it just means the interesting part hasn't started.`,
-      "Pick any prospect, put on a headset and dial. Two minutes on the call, one minute for the report. Nobody scores well on the first one, and that's the point of a practice line.",
+      `Your 100 Dials workspace for ${p.orgName} is ready, but you haven't made a call yet.`,
+      `Start with ${FIRST_NAME}. She runs operations at a freight company, she has time to talk, and she'll take a meeting if you ask well. The opening line is on the screen, so you won't freeze at hello.`,
+      "Two or three minutes is plenty. Then the coach tells you what worked and the one thing to fix first.",
     ];
-    return { subject: "Your first prospect is still waiting", html: layout("The first dial is the whole trial.", lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join(""), cta), text: textOf(lines, cta) };
+    return reminder(`${FIRST_NAME} is ready for your call`, "Your first call takes three minutes.", lines, "This is the only reminder about your first call. Questions? Just reply.", cta);
+  },
+
+  /** About a day after someone made an account and stopped: no workspace, so no call either. Sent once, ever. */
+  accountReminder(p: { firstName: string; calledKaren: boolean }): Rendered {
+    const cta = { label: `Call ${FIRST_NAME}`, href: absoluteUrl("/onboarding") };
+    const lines = [
+      `Hi ${p.firstName},`,
+      p.calledKaren
+        ? `You've already called Karen, and she's meant to be hard. ${FIRST_NAME} is the opposite: she has time to talk, and she'll take a meeting if you ask well.`
+        : `You made a 100 Dials account but haven't called anyone yet. Start with ${FIRST_NAME}: she runs operations at a freight company, she has time to talk, and she'll take a meeting if you ask well.`,
+      `Your account is ready. Confirm your company name and you're on the line, with the opening line on screen. It's free and there's no card.`,
+      "Two or three minutes is plenty. Then the coach tells you what worked and the one thing to fix first.",
+    ];
+    return reminder(p.calledKaren ? `You've met Karen. ${FIRST_NAME} is nicer.` : `${FIRST_NAME} is ready for your call`, p.calledKaren ? "Now try a call you can win." : "Your first call takes three minutes.", lines, "You're getting this because you made an account at 100dials.com. We won't remind you again.", cta);
   },
 
   nudge(p: { firstName: string }): Rendered {
@@ -193,7 +218,7 @@ export const templates = {
       `Hi ${p.firstName},`,
       won
         ? `You got ${p.overall.toFixed(1)} against Karen and she gave you a next step. Almost nobody does. The question is whether your reps can.`
-        : `You scored ${p.overall.toFixed(1)} against Karen. She is built so that most people land between four and six, so that is about where it should be on a first go.`,
+        : `You scored ${p.overall.toFixed(1)} against Karen. She is built to be hard, and nearly everyone scores low on a first go.`,
       "The people who score highest against her do two things: they keep every turn under fifteen words, and they ask one specific question about her world before they say anything about their own. Both are habits, and habits come from reps.",
       `A free trial gives your team ${TRIAL.calls} calls over ${TRIAL.days} days against prospects built from your own targets, at three levels, with Karen and two other boss fights thrown in. Any email, no card.`,
     ];

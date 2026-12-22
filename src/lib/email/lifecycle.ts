@@ -4,6 +4,7 @@ import { emailConfigured, sendMail } from "./send";
 import { templates } from "./templates";
 import { absoluteUrl } from "@/lib/site";
 import { PLANS } from "@/lib/billing/plans";
+import { FIRST_PROSPECT } from "@/lib/onboarding/first-call";
 import { KAREN } from "@/lib/demo/boss";
 
 export type LifecycleKind = "welcome" | "quick_day2" | "quick_day3" | "quick_day4" | "nudge_day1" | "nudge_day3" | "three_days_left" | "two_calls_left" | "trial_ended" | "chase_1" | "chase_feedback" | "chase_breakup" | "subscription_started" | "payment_failed" | "subscription_canceled" | `weekly_digest:${string}`;
@@ -53,12 +54,15 @@ export async function sendLifecycle(orgId: string, kind: LifecycleKind, opts: { 
   // The welcome button dials this workspace's own copy of Karen.
   const karen = kind === "welcome" ? await db.from("targets").select("id").eq("org_id", orgId).eq("kind", "boss").eq("name", KAREN.name).limit(1).maybeSingle() : null;
   const karenHref = absoluteUrl(karen?.data?.id ? `/practice?target=${karen.data.id}` : "/practice");
+  // The reminder goes straight to the call screen, like sign-up does.
+  const dana = kind === "nudge_day1" ? await db.from("targets").select("id").eq("org_id", orgId).eq("name", FIRST_PROSPECT.name).eq("is_archived", false).limit(1).maybeSingle() : null;
+  const callHref = absoluteUrl(dana?.data?.id ? `/practice/call?target=${dana.data.id}&difficulty=warm` : "/practice");
   const mail =
     kind === "welcome" ? templates.welcome({ ...base, karenHref })
     : kind === "quick_day2" ? templates.quickDay2(base)
     : kind === "quick_day3" ? templates.quickDay3(base)
     : kind === "quick_day4" ? templates.quickDay4(base)
-    : kind === "nudge_day1" ? templates.nudgeDay1(base)
+    : kind === "nudge_day1" ? templates.nudgeDay1({ ...base, callHref })
     : kind === "nudge_day3" ? templates.nudge(base)
     : kind === "three_days_left" ? templates.threeDaysLeft({ ...base, calls: opts.trial?.calls ?? 0, daysLeft: opts.trial?.daysLeft ?? 3 })
     : kind === "two_calls_left" ? templates.twoCallsLeft(base)
