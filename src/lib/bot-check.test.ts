@@ -3,12 +3,12 @@ import { HONEYPOT_FIELD, looksLikeBot, looksRandomName } from "./bot-check";
 
 describe("looksRandomName", () => {
   it("flags the strings the sign-up bot used", () => {
-    for (const n of ["pdsJMSEGgEQOczszGvaqNQx", "PYPPVSXPWKVqhcwubtSM", "sZBmTrxZUjmommSCxoZf", "TxkCjxGYCUYdnjEyOu", "HCqqfEwBaHhbzBTfrdSegdVd", "HovCeObbHFjHDfPTX"]) {
+    for (const n of ["pdsJMSEGgEQOczszGvaqNQx", "PYPPVSXPWKVqhcwubtSM", "sZBmTrxZUjmommSCxoZf", "TxkCjxGYCUYdnjEyOu", "HCqqfEwBaHhbzBTfrdSegdVd", "HovCeObbHFjHDfPTX", "BDioWcCSHzsKFCkt"]) {
       expect(looksRandomName(n), n).toBe(true);
     }
   });
   it("leaves real names alone", () => {
-    for (const n of ["David Varan", "Sam", "Anne-Marie O'Neill", "McDonald", "Christopherson", "Wolfeschlegelsteinhausen", "Jean Luc", "", "José García"]) {
+    for (const n of ["David Varan", "Sam", "Anne-Marie O'Neill", "McDonald", "Christopherson", "Wolfeschlegelsteinhausen", "Jean Luc", "", "José García", "Acme SDRs", "Brightline SDR Team EMEA"]) {
       expect(looksRandomName(n), n).toBe(false);
     }
   });

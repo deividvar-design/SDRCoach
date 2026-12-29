@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { looksLikeBot } from "@/lib/bot-check";
+import { looksLikeBot, looksRandomName } from "@/lib/bot-check";
 import { TOO_SHORT } from "@/lib/demo/boss";
 import { boardPath, challengeBySlug, createChallenge, teamPath } from "@/lib/demo/challenge";
 import { DEMO_COOKIE, clientIp, currentDemo, demoCookieValue } from "@/lib/demo/session";
@@ -33,13 +33,15 @@ export async function startChallenge(_prev: ChallengeState, formData: FormData):
   if (!email.success) return { error: "Enter a valid email address.", values };
   // The links are emailed, so a bot must not be able to point that at other people.
   if (looksLikeBot(formData)) return { error: "Something went wrong. Try again in a minute.", values };
+  // Bots type random letters here too. A real team written as one long word gets told how to pass.
+  if (looksRandomName(team)) return { error: "Put spaces between the words in your team name, so your reps recognise it.", values };
   const check = await validateTrialEmail(email.data);
   if (!check.ok) return { error: check.reason === "disposable" ? "We send the links by email, so use an address you can read them at." : check.message, values };
 
   const made = await createChallenge({ team, email: email.data, domain: check.domain ?? emailDomain(email.data), personal: check.domain === null, ip: await clientIp() });
   if ("error" in made) return { error: made.error, values };
   await logFunnel("challenge_created", { email: email.data, subject: made.id });
-  after(() => sendMail({ to: made.email, ...templates.challengeCreated({ team: made.team, teamLink: absoluteUrl(teamPath(made)), boardLink: absoluteUrl(boardPath(made)) }) }).catch((err) => reportError(err, { where: "challenge_email", extra: { challengeId: made.id } })));
+  after(() => sendMail({ to: made.email, ...templates.challengeCreated({ teamLink: absoluteUrl(teamPath(made)), boardLink: absoluteUrl(boardPath(made)) }) }).catch((err) => reportError(err, { where: "challenge_email", extra: { challengeId: made.id } })));
   redirect(`${boardPath(made)}?new=1`);
 }
 
