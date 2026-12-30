@@ -24,6 +24,14 @@ import { newShareSlug } from "./share";
 /** The public demo always dials Karen. */
 export const KAREN = { ...BOSS_PERSONAS[0], pain_points: [...BOSS_PERSONAS[0].pain_points], objections: [...BOSS_PERSONAS[0].objections], kind: "boss" as const };
 
+/**
+ * Karen swears and roasts the rep (see savageBlock in persona.ts). Off until KAREN_SAVAGE=1 is set, and only ever on
+ * this public call: the Karen in a customer's workspace keeps the milder boss-fight brief.
+ * Before switching it on, the ElevenLabs agent's content guardrails for profanity and harassment have to allow it: at
+ * "medium" with the end_call action they cut the line the first time she swears.
+ */
+const KAREN_SAVAGE = process.env.KAREN_SAVAGE === "1";
+
 /** Hard cap on a demo call. The browser hangs up here; the server ignores anything that somehow ran much longer. */
 export const DEMO_MAX_SECONDS = 180;
 /** Below either of these a call is recorded but not scored. */
@@ -115,7 +123,7 @@ export function demoPrompt(demo: Pick<DemoCall, "id" | "email" | "challenge_name
   const repName = demo.challenge_name?.split(" ")[0] || demo.email?.split("@")[0]?.split(/[._-]/)[0] || "the rep";
   // Karen is a boss too: where she is and how her day is going are rolled, from the call id so the scorer gets the same roll.
   const mood = rollMood("cold", seededRandom(demo.id));
-  const prompt = buildPersonaPrompt({ target: KAREN, difficulty: "cold", org, repName: capitalise(repName), mood, gatekeeper: null, ttsModel: process.env.ELEVENLABS_TTS_MODEL }) + KAREN_SIGN_OFF;
+  const prompt = buildPersonaPrompt({ target: KAREN, difficulty: "cold", org, repName: capitalise(repName), mood, gatekeeper: null, ttsModel: process.env.ELEVENLABS_TTS_MODEL, savage: KAREN_SAVAGE }) + KAREN_SIGN_OFF;
   return { prompt, firstMessage: firstMessage({ target: KAREN, difficulty: "cold", gatekeeper: null }), voiceId: KAREN.voice_id, repName: capitalise(repName), org, mood };
 }
 

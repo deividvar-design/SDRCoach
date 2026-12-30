@@ -202,18 +202,25 @@ function Inner({ demo, prospect, maxSeconds, voiceConfigured }: Props) {
     // transcript then update under it. React's removeChild hits a node that moved and the screen dies mid-call.
     <div className="mx-auto w-full max-w-5xl px-6 py-10" translate="no">
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <section className="brand-panel relative flex min-h-[560px] flex-col items-center justify-center rounded-3xl px-8 pt-20 pb-8 text-center">
+        <section className="brand-panel relative flex min-h-[560px] flex-col items-center justify-center rounded-3xl px-8 pt-14 pb-8 text-center sm:pt-20">
           <Rays className="-right-[2%] -left-[2%]" height={300} />
           <div className="absolute top-5 left-5 flex items-center gap-2 text-xs font-semibold">
             <span className="rounded-full bg-[#a35139] px-3 py-1">Boss fight</span>
             <span className="rounded-full bg-white/10 px-3 py-1">Demo</span>
           </div>
-          <div className="relative mb-6 grid place-items-center">
+          <div className="relative grid place-items-center sm:mb-6">
             {(stage === "dialing" || speaking) && <span className={cn("absolute size-28 rounded-full bg-[#ffb162]/30", stage === "dialing" ? "dial-ring" : "ring-speaking")} />}
             <div className={cn("relative grid size-28 place-items-center text-5xl font-semibold tracking-[-0.02em] text-[#f4f1ea] transition-transform", speaking && "scale-105")}>{initials(prospect.name)}</div>
           </div>
           <h1 className="text-[30px] font-semibold tracking-[-0.02em]">{prospect.name}</h1>
           <p className="text-muted-foreground mt-1">{prospect.title}, {prospect.company}</p>
+          {/* The one warning callers get, up from before they dial until the call ends. */}
+          {stage !== "ending" && stage !== "error" && (
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-balance text-[#ffc9b8]">
+              <span className="block font-semibold">She&apos;s a savage. Prepare.</span>
+              She will hurt your feelings. And you will question your career in sales.
+            </p>
+          )}
           {(stage === "live" || stage === "ending") && (
             <div className="mt-4 inline-flex items-center gap-2 text-sm tabular-nums">
               {stage === "live" ? (
@@ -228,8 +235,8 @@ function Inner({ demo, prospect, maxSeconds, voiceConfigured }: Props) {
               {stage === "live" && <span className={cn("text-muted-foreground", remaining <= 30 && "text-destructive")}>· {formatDuration(remaining)} left</span>}
             </div>
           )}
-          <p className="text-muted-foreground mt-6 min-h-5 text-sm">
-            {stage === "idle" && <span key="idle">{!voiceConfigured ? "Voice service is not configured yet." : !audioOk ? "This browser cannot play the call." : "Read your brief, headset on. She picks up as soon as it connects."}</span>}
+          <p className={cn("text-muted-foreground mt-6 min-h-5 text-sm", stage === "idle" && canDial && "hidden")}>
+            {stage === "idle" && <span key="idle">{!voiceConfigured ? "Voice service is not configured yet." : "This browser cannot play the call."}</span>}
             {stage === "dialing" && <span key="dialing">Ringing…</span>}
             {stage === "live" && <span key="live">{speaking ? "Karen is speaking" : "Listening to you"}</span>}
             {stage === "ending" && <span key="ending">{hungUp ? "Karen hung up. The coach is reviewing the call…" : "Call ended. The coach is reviewing it…"}</span>}

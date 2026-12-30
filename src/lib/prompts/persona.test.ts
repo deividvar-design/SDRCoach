@@ -57,3 +57,20 @@ describe("buildPersonaPrompt with a market voice", () => {
     expect(buildPersonaPrompt({ ...base, target: { ...base.target, kind: "boss" }, market: [digest(1)] })).not.toContain("How buyers in this market actually talk");
   });
 });
+
+describe("savage Karen", () => {
+  const boss = { ...base, target: { ...base.target, kind: "boss" as const } };
+  it("swaps the boss brief only when asked, and keeps the hard limits either way", () => {
+    const mild = buildPersonaPrompt(boss);
+    const savage = buildPersonaPrompt({ ...boss, savage: true });
+    expect(mild).not.toContain("dumbass");
+    expect(mild).toContain("comment on the rep's technique");
+    expect(savage).toContain("dumbass");
+    expect(savage).not.toContain("No profanity stronger than");
+    for (const p of [mild, savage]) expect(p).toMatch(/Hard limits that never move[\s\S]*accent[\s\S]*No slurs/);
+  });
+  it("never reaches an ordinary prospect", () => {
+    expect(buildPersonaPrompt({ ...base, savage: true })).not.toContain("dumbass");
+    expect(buildPersonaPrompt({ ...base, savage: true })).toContain("Never coach, grade");
+  });
+});
