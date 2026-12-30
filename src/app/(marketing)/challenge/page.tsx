@@ -44,7 +44,7 @@ export default function ChallengePage() {
             </li>
           ))}
         </ol>
-        <p className="text-muted-foreground mt-8 max-w-prose text-sm">Reps are told what you'll see before they dial: their first name, time, score, weakest skill and how the call ended. Not the recording and not the transcript. Low scores are normal here, because Karen is built to be hard.</p>
+        <p className="text-muted-foreground mt-8 max-w-prose text-sm">Reps are told what you'll see before they dial: their first name, time, score, weakest skill and how the call ended. Not the recording and not the transcript. Low scores are normal here, because Karen is built to be hard. She also swears and mocks how reps sell, never who they are, so check that suits your team before you send the link.</p>
       </Section>
     </>
   );

@@ -67,6 +67,12 @@ describe("savage Karen", () => {
     expect(mild).toContain("comment on the rep's technique");
     expect(savage).toContain("dumbass");
     expect(savage).not.toContain("No profanity stronger than");
+    // She hung up after one line in rehearsal, which leaves a call too short to score.
+    expect(savage).not.toContain("try to end the call right here");
+    expect(mild).toContain("try to end the call right here");
+    expect(savage).toContain("at least six times");
+    expect(savage).toContain("Then really listen");
+    expect(savage).toContain("clocks out loud that this is a cold call");
     for (const p of [mild, savage]) expect(p).toMatch(/Hard limits that never move[\s\S]*accent[\s\S]*No slurs/);
   });
   it("never reaches an ordinary prospect", () => {

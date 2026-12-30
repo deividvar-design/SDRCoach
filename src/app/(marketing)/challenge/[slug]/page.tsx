@@ -31,7 +31,7 @@ export default async function JoinChallengePage({ params }: PageProps<"/challeng
           <div>
             <p className="text-muted-foreground text-sm">{challenge.team} team challenge</p>
             <h1 className="font-display mt-3 text-5xl leading-[0.98] text-balance md:text-7xl">Can you survive Karen?</h1>
-            <p className="text-muted-foreground mt-5 max-w-xl text-lg">{KAREN.name} runs procurement at {KAREN.company} and doesn&apos;t take cold calls. You get three minutes at most. Nobody expects you to book her. Staying calm is the win.</p>
+            <p className="text-muted-foreground mt-5 max-w-xl text-lg">{KAREN.name} runs procurement at {KAREN.company} and doesn&apos;t take cold calls. You get three minutes at most. Nobody expects you to book her. Staying calm is the win. She swears, so use a headset.</p>
           </div>
           <div className="bg-card text-foreground space-y-4 rounded-2xl border p-6 lg:self-start">
             <ChallengeCallForm slug={challenge.slug} />
